@@ -64,16 +64,17 @@ implementar un ADR ya decidido) · 🟢 `resuelta en diseño` (hay ADR que la ci
 | [DT-39](DT-39.md) | No hay herramienta para quitar una dirección suprimida | 🟡 baja | abierta (contraída en la Fase 2) | [ADR-13 §2](../Decisions/ADR-13.md) |
 | [DT-41](DT-41.md) | El subdominio de envío no tiene DMARC y la autenticación del correo no se inspeccionó | 🟡 baja | abierta (detectada en producción, 2026-10-07) | puesta en producción · [ADR-13 §12–§13](../Decisions/ADR-13.md) |
 | [DT-46](DT-46.md) | Columnas de fecha de varias entidades ORM sin `timestamptz`: con `synchronize` (tests) quedan sin zona | 🟡 baja | abierta (detectada al implementar la Fase 3, 2026-10-15) · nota 2026-11-01: la Fase 7 no la cierra y ahora muestra `usuarios.creado_en` y `tenants.creado_en` | entidades de `cita`, `paciente`, `tenant`, `usuario` |
-| [DT-47](DT-47.md) | `cambios_cita.ocurrido_en` usa `DEFAULT now()`: con transacciones concurrentes la bitácora puede quedar en orden invertido | 🟡 baja → 🟠 media con US-07.02 | abierta (detectada en US-07.01, confirmada 2026-10-20) · **se corrige antes de implementar US-07.02** (2026-10-30), cuando se desbloquee (🚧 desde el 2026-10-30) | migración de `cambios_cita` (Fase 1) |
-| [DT-48](DT-48.md) | Un cierre equivocado no se corrige | 🟡 baja → 🟠 media con US-07.02 | abierta (contraída con US-07.01, fichada 2026-10-30) · **salida decidida**: corrección dentro de 7 días, en US-07.02 (🚧 bloqueada desde el 2026-10-30; podría separarse, sin decidir) | [ADR-14](../Decisions/ADR-14.md#consecuencias) · [ADR-04 §2](../Decisions/ADR-04.md) |
-| [DT-49](DT-49.md) | La primera apertura del enlace la puede disparar un escáner que ejecuta la página | 🟡 baja (favorece al paciente) | abierta (contraída con US-07.01, fichada 2026-10-30) · propuesta para US-07.02 en el plan | [ADR-14 §10.a](../Decisions/ADR-14.md#10-us-0701-los-datos-que-hoy-se-pierden-va-primero) |
-| [DT-50](DT-50.md) | `cita` lee con SQL el esquema de `recordatorios` y `solicitudes_cita` | 🟡 baja | abierta (contraída con US-07.01, fichada 2026-10-30) · mitigada por la integración y los `CLAUDE.md` | plan [US-07.01](../US/07.01-registro-hechos.md#riesgos), riesgo 9 |
+| [DT-47](DT-47.md) | `cambios_cita.ocurrido_en` usa `DEFAULT now()`: con transacciones concurrentes la bitácora puede quedar en orden invertido | 🟡 baja → 🟠 media con US-07.02 | abierta (detectada en US-07.01, confirmada 2026-10-20) · **(2026-12-02) se corrige en US-08** (Fase 6, entrega 1, [plan](../US/08-ficha-paciente.md)), antes de US-07.02 · *antes: "se corrige antes de implementar US-07.02 (2026-10-30), cuando se desbloquee (🚧 desde el 2026-10-30)"* | migración de `cambios_cita` (Fase 1) |
+| [DT-48](DT-48.md) | Un cierre equivocado no se corrige | 🟡 baja → 🟠 media con US-07.02 | abierta (contraída con US-07.01, fichada 2026-10-30) · **salida decidida**: corrección dentro de 7 días · **(2026-12-02) se corrige en US-08** (Fase 6, entrega 1, [plan](../US/08-ficha-paciente.md)), separada de US-07.02 · *antes: "en US-07.02 (🚧 bloqueada desde el 2026-10-30; podría separarse, sin decidir)"* | [ADR-14](../Decisions/ADR-14.md#consecuencias) · [ADR-04 §2](../Decisions/ADR-04.md) |
+| [DT-49](DT-49.md) | La primera apertura del enlace la puede disparar un escáner que ejecuta la página | 🟡 baja (favorece al paciente) | abierta (contraída con US-07.01, fichada 2026-10-30) · **(2026-12-02)** el riesgo de la cita usa la apertura sin umbral; sigue abierta ([plan US-07.02](../US/07.02-riesgo-cita.md)) · *antes: "propuesta para US-07.02 en el plan"* | [ADR-14 §10.a](../Decisions/ADR-14.md#10-us-0701-los-datos-que-hoy-se-pierden-va-primero) |
+| [DT-50](DT-50.md) | `cita` lee con SQL el esquema de `recordatorios` y `solicitudes_cita` | 🟡 baja | abierta (contraída con US-07.01, fichada 2026-10-30) · mitigada por la integración y los `CLAUDE.md` · **🟢 resuelta en diseño (2026-12-02)** por [ADR-17](../Decisions/ADR-17.md) (propuesto): se cierra cuando `src/lectores-sql.spec.ts` esté en verde, con US-07.02 | plan [US-07.01](../US/07.01-registro-hechos.md#riesgos), riesgo 9 |
 | [DT-57](DT-57.md) | Sin foto de perfil | 🟡 baja | 🔵 aplazada (decisión P1 de la Fase 7, fichada 2026-10-31) | [ADR-15 §1](../Decisions/ADR-15.md) · plan [US-10](../US/10-perfil-cuenta.md) |
 | [DT-58](DT-58.md) | El nombre de la organización no se puede corregir | 🟡 baja | 🔵 aplazada (decisión P3 de la Fase 7, fichada 2026-10-31) | [ADR-15 §2](../Decisions/ADR-15.md) · [us00a](../Features/us00a-registro-inicial.md) |
 | [DT-59](DT-59.md) | El canal de correo vive en `recordatorio` y lo usa `soporte` | 🟡 baja | abierta (contraída al implementar la Fase 7, 2026-11-01) · *antes: ⚪ prevista* | [ADR-15](../Decisions/ADR-15.md), opción F2 |
 | [DT-60](DT-60.md) | El decorador `Recortar` está copiado en tres módulos | 🟡 baja | abierta (detectada al implementar la Fase 7, 2026-11-01) | implementación de la Fase 7 · [ADR-15](../Decisions/ADR-15.md#menores-sin-efecto-en-el-contrato) |
 | [DT-61](DT-61.md) | El registro no aplica la política de contraseña del cambio: sin tope de 72 bytes | 🟡 baja | abierta (detectada al implementar la Fase 7, 2026-11-01) | [us00a](../Features/us00a-registro-inicial.md) · [ADR-15 §4](../Decisions/ADR-15.md) |
 | [DT-63](DT-63.md) | El profesional no ve si su paciente aceptó los términos | 🟡 baja | abierta (contraída con el release de US-11, 2026-11-16) · *antes: ⚪ prevista (fichada el 2026-11-14)* | [ADR-16](../Decisions/ADR-16.md), decisión D14 |
+| [DT-64](DT-64.md) | El aislamiento es solo por clínica: no existen el plan clínica ni el plan profesional | 🟡 baja → 🟠 media cuando una clínica tenga más de un profesional | ⚪ prevista (fichada el 2026-12-02) · se contrae con el release de US-08 y crece con el de US-07.02 | [ADR-14, enmienda E11](../Decisions/ADR-14.md#e11-aislamiento-y-activación-p6-p11) · decisión P6 |
 
 ## Cerradas o mitigadas
 
@@ -139,10 +140,10 @@ pocas visitas) son de US-07.02 y US-07.03: **siguen previstas** en
 | ID | Qué | Severidad | Cambio |
 |----|-----|-----------|--------|
 | [DT-11](DT-11.md) | El historial de comportamiento no se acumulaba: el job G1 no existía | 🟠 media | ✅ **cerrada** (2026-10-27): job G1 prendido en production |
-| [DT-47](DT-47.md) | La bitácora puede quedar en orden invertido con transacciones concurrentes | 🟡 baja → 🟠 media con US-07.02 | detectada (2026-10-19, confirmada el 2026-10-20) · **se corrige antes de implementar US-07.02**, cuando se desbloquee |
-| [DT-48](DT-48.md) | Un cierre equivocado no se corrige | 🟡 baja → 🟠 media con US-07.02 | **nueva** · prevista 1 de ADR-14 · salida decidida el 2026-10-30 (corrección dentro de 7 días, en US-07.02, 🚧 bloqueada desde el mismo día) |
+| [DT-47](DT-47.md) | La bitácora puede quedar en orden invertido con transacciones concurrentes | 🟡 baja → 🟠 media con US-07.02 | detectada (2026-10-19, confirmada el 2026-10-20) · **(2026-12-02) se corrige en US-08** · *antes: "se corrige antes de implementar US-07.02, cuando se desbloquee"* |
+| [DT-48](DT-48.md) | Un cierre equivocado no se corrige | 🟡 baja → 🟠 media con US-07.02 | **nueva** · prevista 1 de ADR-14 · salida decidida el 2026-10-30 (corrección dentro de 7 días) · **(2026-12-02) se corrige en US-08** · *antes: "en US-07.02, 🚧 bloqueada desde el mismo día"* |
 | [DT-49](DT-49.md) | La primera apertura la puede disparar un escáner que ejecuta la página | 🟡 baja | **nueva** · prevista 4 de ADR-14 |
-| [DT-50](DT-50.md) | `cita` lee con SQL el esquema de `recordatorios` y `solicitudes_cita` (job G1) | 🟡 baja | **nueva** · riesgo 9 del plan US-07.01 |
+| [DT-50](DT-50.md) | `cita` lee con SQL el esquema de `recordatorios` y `solicitudes_cita` (job G1) | 🟡 baja | **nueva** · riesgo 9 del plan US-07.01 · *(2026-12-02: resuelta en diseño por [ADR-17](../Decisions/ADR-17.md))* |
 
 ## Fichadas con el pre-análisis legal ([Cumplimiento](../Cumplimiento/README.md), 2026-10-31)
 
@@ -217,6 +218,22 @@ prueba en production.
 | [DT-53](DT-53.md) | No hay política de privacidad ni canal para los derechos del paciente | 🔴 alta (sin cambio) | **nota**: el punto 1 avanza para el paciente (texto 1.0, que ya informa el cierre automático como inasistencia); los puntos 2 y 3 siguen igual |
 | [DT-26](DT-26.md) · [DT-52](DT-52.md) · [DT-54](DT-54.md) · [DT-46](DT-46.md) | conservación, proveedores, menores y fechas ORM | sin cambio | **toca**: dos datos más sin plazo (`aceptaciones_terminos`, `solicitudes_cita.terminos_version`); el texto nombra a los proveedores y publica la casilla de soporte; fija 16 años sin control en el sistema; las fechas nuevas declaran `timestamptz` |
 
+## Fichadas con el diseño de la Fase 6 y de US-07.02 (enmienda de [ADR-14](../Decisions/ADR-14.md#enmienda-2026-12-02-riesgo-de-la-cita-sin-calificar-al-paciente) y [ADR-17](../Decisions/ADR-17.md), 2026-12-02)
+
+*(2026-12-02.)* Diseño sin implementar, en la rama `feature/fase6-ficha-riesgo`: entrega 1
+[US-08 reducida](../US/08-ficha-paciente.md) ([Fase 6](../Fases/fase-6-us08-ficha.md)) y entrega 2
+[US-07.02 · riesgo de la cita](../US/07.02-riesgo-cita.md) ([Fase 5](../Fases/fase-5-us07-scoring.md)).
+
+| ID | Qué | Severidad | Cambio |
+|----|-----|-----------|--------|
+| [DT-64](DT-64.md) | El aislamiento es solo por clínica; no existen el plan clínica ni el plan profesional | 🟡 baja → 🟠 media | **nueva** · ⚪ prevista (decisión P6) |
+| [DT-47](DT-47.md) | La bitácora puede quedar en orden invertido | 🟡 → 🟠 con US-07.02 | **se corrige en US-08** (`clock_timestamp()`, migración `1750000023000`) |
+| [DT-48](DT-48.md) | Un cierre equivocado no se corrige | 🟡 → 🟠 con US-07.02 | **se corrige en US-08** (`PATCH /api/citas/:id/corregir-cierre`, 7 días) |
+| [DT-50](DT-50.md) | Lectores SQL sobre tablas ajenas | 🟡 baja | 🟢 **resuelta en diseño** por ADR-17; se cierra con su test, en US-07.02 |
+| [DT-49](DT-49.md) | La primera apertura la puede disparar un escáner | 🟡 baja | **nota**: el riesgo de la cita la usa sin umbral; sigue abierta |
+| [DT-15](DT-15.md) | No se puede buscar un paciente | 🔴 alta (sin cambio) | **nota**: la ficha se abre desde el voucher; US-08 reducida no trae lista ni búsqueda |
+| [DT-30](DT-30.md) | La asistencia de las citas pasadas | sin cambio | **nota**: su punto 3, la lista de citas pasadas sin cerrar, se construye en US-08 |
+
 ## Detectada al implementar la Fase 3 (2026-10-15)
 
 | ID | Qué | Severidad | Cambio |
@@ -288,10 +305,11 @@ cambiaron el estado de otras dos. Detalle en el
 | [ADR-11](../Decisions/ADR-11.md) — solapamiento | *cierra* DT-12 ✅ (implementado el 2026-09-28) |
 | [ADR-12](../Decisions/ADR-12.md) — outbox + planificador | *cierra* DT-27 ✅ (2026-10-03) · *contrae* DT-32, DT-33, DT-34 · *avanza* DT-19 · *aplaza* DT-11 (mecanismo decidido) |
 | [ADR-13](../Decisions/ADR-13.md) — recordatorios | *cierra* DT-21 ✅ (2026-10-03) · *contrae* DT-35, DT-36, DT-37, DT-38, DT-39 · *avanza* DT-19 (verificada en producción; falta la fuente de logs) · *acepta como riesgo* DT-16 (política apagada) · *toca* DT-17, DT-23, DT-26, DT-29, DT-30 |
-| [ADR-14](../Decisions/ADR-14.md) — calificación y riesgo (US-07.01 en producción desde el 2026-10-20) | *cierra* DT-11 ✅ (job G1 prendido el 2026-10-27) · *contrae* DT-48, DT-49 (previstas 1 y 4) y DT-50 (plan US-07.01, riesgo 9) · *detecta* DT-47 · *mantiene previstas* la 2 y la 3 (US-07.02 y US-07.03) · *toca* DT-13, DT-16, DT-23, DT-30, DT-44 |
+| [ADR-14](../Decisions/ADR-14.md) — calificación y riesgo (US-07.01 en producción desde el 2026-10-20) | *cierra* DT-11 ✅ (job G1 prendido el 2026-10-27) · *contrae* DT-48, DT-49 (previstas 1 y 4) y DT-50 (plan US-07.01, riesgo 9) · *detecta* DT-47 · *mantiene previstas* la 2 y la 3 (US-07.02 y US-07.03; *2026-12-02: la 3 pasa a US-07.04*) · *enmienda del 2026-12-02:* *contrae* DT-64 (prevista), lleva DT-47 y DT-48 a US-08 · *toca* DT-13, DT-16, DT-23, DT-30, DT-44 |
 | [ADR-15](../Decisions/ADR-15.md) — cuenta del profesional (aceptado 2026-10-31; implementado 2026-11-01, en `develop`) | *contrae* DT-59 (abierta desde el 2026-11-01) · *aplaza* DT-57 y DT-58 (decisiones P1 y P3) · *cierra en parte* DT-01 (implementado) · *toca* DT-02 (primera comprobación de rol), DT-03, DT-04, DT-26, DT-36, DT-46, DT-52, DT-53, DT-56 |
 | Implementación de la Fase 7 (2026-11-01) | DT-60 (`Recortar` en tres copias) · *detecta* DT-61 (cuyo origen es el registro de us00a) |
 | [ADR-16](../Decisions/ADR-16.md) — términos del paciente (US-11; aceptado e implementado el 2026-11-14; en producción desde el 2026-11-16) | *cierra en parte* DT-16 (la parte 2; avanza la 3) · *avanza* DT-53 (el punto 1, para el paciente) · *contrae* DT-62 y DT-63 (abiertas desde el 2026-11-16) · *toca* DT-26, DT-46, DT-52, DT-54 |
+| [ADR-17](../Decisions/ADR-17.md) — lectores SQL de solo lectura (propuesto el 2026-12-02) | *cierra en diseño* DT-50 (al implementar su test, con US-07.02) · *toca* DT-31 |
 | Decisión de producto 2026-09-30 (scoring a la v2, sin botones de asistencia) | DT-30 (mitigada el 2026-10-05 al revertir la decisión) |
 | Puesta en producción de la Fase 2 (2026-10-07) | DT-40 (`registro` en producción), DT-41 (DMARC) |
 | Implementación de la Fase 3 (2026-10-15) | DT-46 (entidades ORM sin `timestamptz`) |
@@ -317,9 +335,10 @@ la guía de cada una, en [`../Fases/`](../Fases/README.md).
 | [Fase 2 — US-03](../Fases/fase-2-us03-recordatorios.md) | DT-30 (diseño) · DT-31 (detectada) · DT-32…DT-39 (las previstas, contraídas al implementar) · DT-40, DT-41 (detectadas en producción, 2026-10-07) | **cierra** DT-21 y DT-27 (2026-10-03) · **mitiga** DT-30 (2026-10-05) · DT-19 verificada en producción, abierta por la fuente de logs | DT-11 (aplazada), DT-16 (política apagada), DT-17, DT-20 (avance), DT-23, DT-26, DT-29, DT-37 (webhook activo) |
 | [Fase 3 — US-04](../Fases/fase-3-us04-respuesta-paciente.md) | DT-42…DT-45 (previstas el 2026-10-14, abiertas desde el despliegue del 2026-10-17; las previstas 3 y 4 de la propuesta de ADR-10 desaparecieron) · DT-46 (detectada al implementar, 2026-10-15) | DT-18 **en producción** (2026-10-17), se cierra con la prueba de `trust proxy` · DT-44 parte 2 resuelta y DT-45 con su corrección, antes de contraerse | DT-30 (ya mitigada el 2026-10-05; la confirmación del paciente reduce las `pendiente` vencidas) · DT-11 (regla G1, corte = despliegue de la fase) · DT-04, DT-06 (límite por IP, no por cuenta ni captcha), DT-16 (sigue como deuda), DT-23, DT-26, DT-33 |
 | [Fase 4 — US-05](../Fases/fase-4-us05-alertas.md) | — | — | DT-28 (aviso al profesional) |
-| [Fase 5 — US-07](../Fases/fase-5-us07-scoring.md) | DT-47 (detectada en US-07.01, 2026-10-19) · DT-48, DT-49, DT-50 (contraídas con US-07.01, fichadas el 2026-10-30) | **cierra** DT-11 (2026-10-27, job G1 prendido en production) | depende de DT-30 (mitigada el 2026-10-05; lo anterior a esa fecha no se recupera; la lista de citas pasadas sin cerrar es su punto 3) · DT-13, DT-23, DT-37, DT-40 · DT-44 (la decisión 8 de ADR-14 neutraliza su efecto en la calificación) |
+| [Fase 5 — US-07](../Fases/fase-5-us07-scoring.md) | DT-47 (detectada en US-07.01, 2026-10-19) · DT-48, DT-49, DT-50 (contraídas con US-07.01, fichadas el 2026-10-30) · *(2026-12-02)* DT-64 (prevista, crece con US-07.02) | **cierra** DT-11 (2026-10-27, job G1 prendido en production) · *(2026-12-02)* DT-50 resuelta en diseño (ADR-17, se cierra con US-07.02); DT-47 y DT-48 pasan a la Fase 6 | depende de DT-30 (mitigada el 2026-10-05; lo anterior a esa fecha no se recupera; la lista de citas pasadas sin cerrar es su punto 3) · DT-13, DT-23, DT-37, DT-40 · DT-44 (la decisión 8 de ADR-14 neutraliza su efecto en la calificación) |
+| [Fase 6 — US-08](../Fases/fase-6-us08-ficha.md) (en diseño desde el 2026-12-02) | DT-64 (prevista, 2026-12-02) | **cerrará** DT-47 y DT-48 (US-08 reducida) | DT-15 (sigue abierta: sin lista ni búsqueda) · DT-30 (punto 3) · DT-29 · DT-63 |
 | [Fase 7 — US-10](../Fases/fase-7-us10-perfil.md) (en producción desde el 2026-11-01; *antes: implementada, en `develop`; en diseño*) | DT-57, DT-58 (aplazadas) · DT-59 (prevista el 2026-10-31, abierta desde el 2026-11-01) · DT-60, DT-61 (detectadas al implementar, 2026-11-01) | DT-01 en parte (en producción desde el 2026-11-01: esa parte cuenta como cerrada; la severidad se revisa al cerrar la fase) | DT-01, DT-02 (primera comprobación de rol), DT-46 (sigue abierta), DT-03, DT-04, DT-26, DT-36, DT-52, DT-53, DT-56 (notas) |
-| Transversal — [Cumplimiento](../Cumplimiento/README.md) (no es una fase) | DT-51…DT-56 (fichadas el 2026-10-31, del pre-análisis legal con IA del 2026-10-30) | — | DT-26 (ampliada a una política general de conservación) · DT-16 (nota) · la P3 es la condición del 🚧 de US-07.02 y US-07.03 (Fase 5) |
+| Transversal — [Cumplimiento](../Cumplimiento/README.md) (no es una fase) | DT-51…DT-56 (fichadas el 2026-10-31, del pre-análisis legal con IA del 2026-10-30) | — | DT-26 (ampliada a una política general de conservación) · DT-16 (nota) · la P3 es la condición del 🚧 de US-07.03 y de US-07.04 (Fase 5; *antes del 2026-12-02: "de US-07.02 y US-07.03"*) |
 | Transversal — US-11, términos del paciente ([ADR-16](../Decisions/ADR-16.md); en producción desde el 2026-11-16; *antes: en la rama, sin release, 2026-11-14*) | DT-62, DT-63 (abiertas desde el release del 2026-11-16; *antes: ⚪ previstas*) | DT-16 en parte (la parte 2, en las tres vías; cerrada en production desde el 2026-11-16) | DT-16 (la 3 avanza), DT-53 (el punto 1 avanza), DT-26, DT-46, DT-52, DT-54 |
 
 > Las deudas de Fundaciones y de la Fase 0 se **ficharon** el 2026-08-24 (`f2a7dff`), cuando se creó
@@ -420,6 +439,14 @@ con fecha: [DT-16](DT-16.md), a revisar antes de que entre en vigor la Ley 21.71
 > [DT-63](DT-63.md) pasan de ⚪ previstas a **abiertas**, contraídas con el release del 2026-11-16. `soporte@citiahealth.cl`
 > recibe desde el **2026-11-17** (un día después del release, no antes) y `SOPORTE_CORREO_DESTINO` está cargada en
 > production desde ese día ([Q19](../PREGUNTAS-ABIERTAS.md#q19--casilla-de-soporte)).
+
+> **Actualizado 2026-12-02 (diseño de la Fase 6 y de US-07.02, sin implementar):** [DT-47](DT-47.md) y
+> [DT-48](DT-48.md) **se corrigen en US-08** ([plan](../US/08-ficha-paciente.md)), la entrega 1 de la rama
+> `feature/fase6-ficha-riesgo`, antes del riesgo de la cita; la observación del 2026-10-30 ("podría separarse de
+> US-07.02") queda decidida así. [DT-50](DT-50.md) queda 🟢 resuelta en diseño por [ADR-17](../Decisions/ADR-17.md),
+> cuyo test llega con US-07.02. [DT-49](DT-49.md) sigue abierta (el riesgo usa la apertura sin umbral). Se ficha
+> [DT-64](DT-64.md), ⚪ prevista: la ficha y el riesgo se aíslan por clínica (decisión P6), lo que habrá que revisar
+> con el plan clínica y el plan profesional. [DT-15](DT-15.md) sigue abierta: US-08 reducida no trae lista ni búsqueda.
 
 **Cuatro deudas se resuelven en el mismo release que US-02** y conviene tratarlas como parte de su
 alcance, no como extras: DT-10 y DT-22 las cierra ADR-09; DT-15 la bloquea; DT-14 se agrava con

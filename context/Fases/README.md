@@ -70,7 +70,7 @@ sigue bloqueando su implementación, no el plan".*
 usuario tomó las decisiones de producto P1 a P8, [ADR-15](../Decisions/ADR-15.md) queda **propuesto** y el contrato vive
 en el plan [US-10](../US/10-perfil-cuenta.md). Sin implementar. Se fichan [DT-57](../Deudas/DT-57.md),
 [DT-58](../Deudas/DT-58.md) y [DT-59](../Deudas/DT-59.md). La guía que compartía con la Fase 6 y US-09 pasa a llamarse
-[`fases-6-us09-sin-diseno.md`](fases-6-us09-sin-diseno.md). Ese mismo día el usuario **aceptó** ADR-15.
+`fases-6-us09-sin-diseno.md` (desde el 2026-12-02, [`us09-sin-definir.md`](us09-sin-definir.md)). Ese mismo día el usuario **aceptó** ADR-15.
 
 **2026-11-01:** la **[Fase 7](fase-7-us10-perfil.md)** está **implementada** (backend), **en `develop`** (staging) con
 el **release a `main` abierto**; el cierre queda pendiente de las pruebas manuales y de
@@ -110,6 +110,16 @@ production. No es de ninguna fase (es transversal, de [Cumplimiento](../Cumplimi
 
 La [TRAZABILIDAD](../TRAZABILIDAD.md) queda al día hasta la fila 157 (`18965f7`, el merge del PR #24).
 
+**2026-12-02:** el usuario decidió retomar el diferenciador **sin perfilar a la persona** (decisiones P1 a P11,
+[enmienda de ADR-14](../Decisions/ADR-14.md#enmienda-2026-12-02-riesgo-de-la-cita-sin-calificar-al-paciente)). En la
+**[Fase 5](fase-5-us07-scoring.md)**, **US-07.02 pasa a ser "riesgo de la cita"** y se desbloquea (plan
+[US-07.02](../US/07.02-riesgo-cita.md)); la calificación del paciente pasa a **US-07.04** y espera los términos v2.0;
+US-07.03 sigue 🚧. La **[Fase 6](fase-6-us08-ficha.md)** entra en diseño con **US-08 reducida** (ficha sin notas ni
+lista, plan [US-08](../US/08-ficha-paciente.md)), que va primero e incluye la corrección de un cierre, la lista de citas
+sin cerrar y [DT-47](../Deudas/DT-47.md). Nuevos: [ADR-17](../Decisions/ADR-17.md) (propuesto) y
+[DT-64](../Deudas/DT-64.md). La guía que la Fase 6 compartía con US-09 pasa a llamarse
+[`us09-sin-definir.md`](us09-sin-definir.md). Sin implementar.
+
 ---
 
 ## Índice
@@ -125,10 +135,10 @@ deudas que la fase cambió de estado sin crearlas ni cerrarlas.
 | [Fase 2](fase-2-us03-recordatorios.md) | US-03 recordatorios | ✅ **cerrada en producción (2026-10-07)** · **en el MVP** | diseño 2026-09-30 · implementación 2026-10-01 → 2026-10-04 · merge a `develop` 2026-10-04 · release 2026-10-06 · cierre 2026-10-07 | [us03](../Features/us03-recordatorios.md) (nueva) · [us02](../Features/us02-gestion-citas.md), [infra](../Features/infra-contenedores.md) (actualizadas) | 12, 13 · nota en 02 | **creadas:** DT-30, DT-31…DT-39 · DT-40, DT-41 (detectadas en producción) · **cerradas:** DT-21, DT-27 · **mitigada:** DT-30 (2026-10-05) · **verificada, abierta:** DT-19 (falta la fuente de logs) · **afectadas:** DT-11, DT-16, DT-17, DT-20, DT-23, DT-26, DT-29, DT-37 | — | [US-03](../US/03-recordatorios.md) | filas 59, 61–74, 76–84 y 93 (`ab30bb7` → `c057ade`, más el cierre `9fc1ddd` y su merge `72d117f`; la 60 y la 75 son transversales) | Fase 1 · subdominio verificado en Resend ✅ |
 | [Fase 3](fase-3-us04-respuesta-paciente.md) | US-04 respuesta del paciente (+ US-02.07, absorbida) | ✅ **en producción (2026-10-17)** · cierre pendiente de las pruebas manuales · fuera del MVP | diseño aprobado 2026-10-14 · implementación 2026-10-14 → 2026-10-15 · verificada en local y mergeada a `develop` 2026-10-15 · release 2026-10-17 | [us04](../Features/us04-respuesta-paciente.md) (nueva) | **10 (aceptado 2026-10-14; notas de implementación 2026-10-15)** · 13 (bloque `accion`, nota en §1) · notas en 04 §4 y 12 §8 (regla G1) | **creadas:** DT-42…DT-45 (previstas el 2026-10-14, abiertas desde el despliegue del 2026-10-17; DT-44 con su parte 2 resuelta; DT-45 con su corrección implementada) · **detectada:** DT-46 · **en producción, se cierra con la prueba de `trust proxy`:** DT-18 · **afectadas:** DT-04, DT-06, DT-11 (regla G1), DT-16, DT-23, DT-26, DT-33, DT-30 (ya mitigada) | FD-06 (resuelta en parte: "cambiar la hora" es una petición manual) | [US-04](../US/04-respuesta-paciente.md) · [US-02.07](../US/02.07-paciente-reagenda-cancela.md) (absorbida) | filas 85–92, 94 y 95 (`c757e0e` → `b93f2c0`, merge `ce0c533`, release `05bae58`) | Fase 2 ✅ · ADR-10 aceptado ✅ |
 | [Fase 4](fase-4-us05-alertas.md) | US-05 alertas | ⬜ nada propio (el outbox ya existe, desde la Fase 2) | — | — | 12 §4 (suscriptores) · 09 §7 | **afectada:** DT-28 | — | — | — | Fases 1, 2 y 3 |
-| [Fase 5](fase-5-us07-scoring.md) | US-07 scoring: US-07.01 registro de hechos · US-07.02 calificación y riesgo · US-07.03 acciones | 🔶 **US-07.01 ✅ cerrada** (pruebas manuales completas 2026-11-01, cierre documentado 2026-11-14; en producción desde 2026-10-20, job G1 prendido desde 2026-10-27) · US-07.02 y US-07.03 🚧 **bloqueadas, plan incluido** (2026-10-30), hasta la revisión de un abogado; siguen fuera del MVP, con sus decisiones de producto aprobadas (2026-10-30) y vigentes · nada más que construir mientras dure el bloqueo · *antes (2026-10-30 → 2026-11-14): US-07.01 en producción con las pruebas manuales en curso; siguiente: cerrar US-07.01; antes: ⏸ v2; siguiente: plan de US-07.02* | salida del MVP 2026-09-30 · diseño (ADR-14) y US-07.01 desde 2026-10-19 · merge a `develop` y release 2026-10-20 · G1 prendido 2026-10-27 · decisiones de US-07.02 y bloqueo de 07.02 y 07.03 2026-10-30 · pruebas manuales de US-07.01 completas 2026-11-01 · cierre de US-07.01 documentado 2026-11-14 | [us0701](../Features/us0701-registro-hechos.md) (nueva, 2026-11-14) · *antes: — (se crea al cerrarla)* | **14 (aceptado en lo que toca a US-07.01, 2026-10-19; el resto propuesto, con las decisiones de producto de US-07.02 aprobadas el 2026-10-30)** · 04 §2 (extendido por 14; excepción a "de un terminal no se sale", 2026-10-30) y §4 · 12 §8 | **cerrada:** DT-11 (2026-10-27, job G1 prendido) · **creadas:** DT-48, DT-49, DT-50 (contraídas con US-07.01, fichadas el 2026-10-30) · **detectada:** DT-47 (se corrige antes de implementar US-07.02) · **afectadas:** DT-13, DT-23, DT-30, DT-37, DT-40, DT-44 | — | [US-07.01](../US/07.01-registro-hechos.md) | filas 105–115 y 117 (`3e64472` → `bb90815`, merge `715c3f3`, release `313a506`; decisiones y bloqueo `c3e7b42` → `f6d0aa4`; PR de docs `33fc74c` directo a `main`) · *antes: sin filas* · filas 125–127 (`5a0ecc3`, que registró las filas de US-07.01, y sus merges `e8b6102` y `acea253`), compartidas con la Fase 7 · el commit del cierre, sin fila todavía | Fases 1 y 3 · proceso de cierre (ADR-12) · DT-30 · *US-07.01 no depende de la Fase 4* |
-| [Fase 6](fases-6-us09-sin-diseno.md#fase-6--us-08-monitoreo-y-seguimiento-del-paciente) | US-08 monitoreo | 🔶 solo `POST /pacientes` (+ `PATCH /pacientes/:id` en la Fase 2) | — | — | — | — | — | — | — | Fases 1 y 5 |
+| [Fase 5](fase-5-us07-scoring.md) | US-07 scoring: US-07.01 registro de hechos · US-07.02 **riesgo de la cita** · US-07.03 acciones · US-07.04 calificación del paciente (*antes del 2026-12-02: US-07.02 calificación y riesgo*) | 🔶 **(2026-12-02)** US-07.01 ✅ cerrada · **US-07.02 riesgo de la cita desbloqueada, en diseño** ([plan](../US/07.02-riesgo-cita.md)) · US-07.04 espera los términos v2.0 · US-07.03 🚧 · *antes (2026-11-14 → 2026-12-02):* 🔶 **US-07.01 ✅ cerrada** (pruebas manuales completas 2026-11-01, cierre documentado 2026-11-14; en producción desde 2026-10-20, job G1 prendido desde 2026-10-27) · US-07.02 y US-07.03 🚧 **bloqueadas, plan incluido** (2026-10-30), hasta la revisión de un abogado; siguen fuera del MVP, con sus decisiones de producto aprobadas (2026-10-30) y vigentes · nada más que construir mientras dure el bloqueo · *antes (2026-10-30 → 2026-11-14): US-07.01 en producción con las pruebas manuales en curso; siguiente: cerrar US-07.01; antes: ⏸ v2; siguiente: plan de US-07.02* | salida del MVP 2026-09-30 · diseño (ADR-14) y US-07.01 desde 2026-10-19 · merge a `develop` y release 2026-10-20 · G1 prendido 2026-10-27 · decisiones de US-07.02 y bloqueo de 07.02 y 07.03 2026-10-30 · pruebas manuales de US-07.01 completas 2026-11-01 · cierre de US-07.01 documentado 2026-11-14 | [us0701](../Features/us0701-registro-hechos.md) (nueva, 2026-11-14) · *antes: — (se crea al cerrarla)* | **14 (aceptado en lo que toca a US-07.01, 2026-10-19, y a US-07.02 · riesgo de la cita, enmienda del 2026-12-02; el resto propuesto)** · **17 (propuesto, 2026-12-02)** · 04 §2 (extendido por 14; excepción a "de un terminal no se sale", 2026-10-30) y §4 · 12 §8 | **cerrada:** DT-11 (2026-10-27, job G1 prendido) · **creadas:** DT-48, DT-49, DT-50 (contraídas con US-07.01, fichadas el 2026-10-30) · **detectada:** DT-47 (se corrige en US-08, 2026-12-02) · **prevista:** DT-64 (2026-12-02) · **afectadas:** DT-13, DT-23, DT-30, DT-37, DT-40, DT-44 | — | [US-07.01](../US/07.01-registro-hechos.md) · [US-07.02](../US/07.02-riesgo-cita.md) (2026-12-02) | filas 105–115 y 117 (`3e64472` → `bb90815`, merge `715c3f3`, release `313a506`; decisiones y bloqueo `c3e7b42` → `f6d0aa4`; PR de docs `33fc74c` directo a `main`) · *antes: sin filas* · filas 125–127 (`5a0ecc3`, que registró las filas de US-07.01, y sus merges `e8b6102` y `acea253`), compartidas con la Fase 7 · el commit del cierre, sin fila todavía | Fases 1 y 3 · proceso de cierre (ADR-12) · DT-30 · *US-07.01 no depende de la Fase 4* |
+| [Fase 6](fase-6-us08-ficha.md) | US-08 ficha del paciente (reducida: sin notas ni lista) | 🔶 **en diseño (2026-12-02)**; entrega 1 de `feature/fase6-ficha-riesgo` · *antes: 🔶 solo `POST /pacientes` (+ `PATCH /pacientes/:id` en la Fase 2)* | decisiones y diseño 2026-12-02 | — (se crea al cerrar) | 14 (enmienda E9–E11) · 04 §2 | **se cierran aquí:** DT-47, DT-48 · **prevista:** DT-64 · **afectadas:** DT-15, DT-30, DT-63 | — | [US-08](../US/08-ficha-paciente.md) | sin filas todavía | Fase 1 y US-07.01 · *antes: Fases 1 y 5* |
 | [Fase 7](fase-7-us10-perfil.md) | US-10 perfil, suscripción y soporte | ✅ **en producción (2026-11-01)** · cierre pendiente de las pruebas manuales y de Q18/Q19 · *antes: implementada, en `develop` con el release a `main` abierto (2026-11-01); en diseño (2026-10-31)* | decisiones del usuario, diseño y aceptación 2026-10-31 · implementación, a `develop` (fast-forward) y release 2026-11-01 | [us10](../Features/us10-perfil-cuenta.md) (nueva) | **15 (aceptado 2026-10-31; implementado y en producción 2026-11-01, con notas)** · extiende 01 · usa 12 §4–§6 y 13 §8 | **creadas:** DT-57, DT-58 (🔵 aplazadas), DT-59 (prevista → abierta al implementar) · DT-60, DT-61 (detectadas al implementar) · **cierra en parte:** DT-01 (revocación al cambiar la contraseña, en producción desde el 2026-11-01) · **afectadas:** DT-02 (primera comprobación de rol), DT-46 (sigue abierta) · notas: DT-03, DT-26, DT-36, DT-52, DT-53, DT-56 | — | [US-10](../US/10-perfil-cuenta.md) | filas 118–124 (`6e597be` → `aeab86d`, a `develop` por fast-forward sin merge, release `cd659c1`) | — |
-| [US-09](fases-6-us09-sin-diseno.md#us-09--sin-definir) | sin definir | ⬜ | — | — | — | — | — | — | — | — |
+| [US-09](us09-sin-definir.md#us-09--sin-definir) | sin definir | ⬜ | — | — | — | — | — | — | — | — |
 
 Las filas 40 (`cea0bd1`, creación del ROADMAP), 60 (`2f33394`, navegación por fases) y 75 (`f1f711f`,
 primer release a `main`) de la trazabilidad son **transversales**: no pertenecen a una fase.
@@ -152,8 +162,8 @@ flowchart LR
 
   F3["Fase 3 · US-04 + US-02.07<br/>respuesta del paciente<br/>(en producción,<br/>cierre pendiente)"]:::disenada
   F4["Fase 4 · US-05<br/>alertas"]:::pendiente
-  F5["Fase 5 · US-07<br/>scoring<br/>(US-07.01 cerrada;<br/>US-07.02 y 07.03 bloqueadas)"]:::disenada
-  F6["Fase 6 · US-08<br/>monitoreo"]:::pendiente
+  F5["Fase 5 · US-07<br/>scoring<br/>(US-07.01 cerrada; 07.02 riesgo<br/>de la cita en diseño; 07.03 bloqueada;<br/>07.04 espera términos v2.0)"]:::disenada
+  F6["Fase 6 · US-08<br/>ficha del paciente<br/>(en diseño)"]:::disenada
   F7["Fase 7 · US-10<br/>perfil y soporte<br/>(en producción,<br/>cierre pendiente)"]:::disenada
   U9["US-09<br/>sin definir"]:::pendiente
 
@@ -199,7 +209,9 @@ abierto")*. La Fase 0 depende de la Fase 1 aunque se construyó primero: su back
 (junio) creó `Cita`, `Paciente` y `POST /citas`, pero el dashboard solo quedó cerrado cuando la
 Fase 1 entregó la lista real, el voucher (US-02.08) y el refresco tras cada cambio (US-02.09). La
 Fase 7 y US-09 no dependen de nada según el ROADMAP. La Fase 6 depende de US-07 (la Fase 5), no de
-la subtarea US-02.07.
+la subtarea US-02.07. *(2026-12-02: la Fase 6 reducida depende solo de US-07.01, y US-07.02 · riesgo de la cita
+depende a su vez de la Fase 6 —DT-47—: la arista F5 → F6 se lee como "US-07.01 → US-08 → US-07.02". La Fase 6 pasa a
+amarillo: en diseño.)*
 
 ---
 
@@ -219,10 +231,10 @@ la subtarea US-02.07.
 ## Convenciones de esta carpeta
 
 - **Un documento por fase** con el nombre `fase-<n>-<us>-<tema>.md`; `fase-base-` para Fundaciones.
-  La Fase 6 y US-09 comparten [un documento](fases-6-us09-sin-diseno.md) porque no tienen ADR,
-  FD, plan, feature ni commit propios; cuando alguna los tenga, se separa en su archivo. *(Hasta el 2026-10-31 lo
-  compartía también la Fase 7, y el archivo se llamaba `fases-6-7-us09-sin-diseno.md`; ese día la Fase 7 pasó a
-  [`fase-7-us10-perfil.md`](fase-7-us10-perfil.md).)*
+  US-09, que no es una fase con diseño, tiene [su documento](us09-sin-definir.md). *(Hasta el 2026-12-02 lo compartía
+  con la Fase 6 y se llamaba `fases-6-us09-sin-diseno.md`; ese día la Fase 6 pasó a
+  [`fase-6-us08-ficha.md`](fase-6-us08-ficha.md). Hasta el 2026-10-31 lo compartía también la Fase 7, y el archivo se
+  llamaba `fases-6-7-us09-sin-diseno.md`; ese día la Fase 7 pasó a [`fase-7-us10-perfil.md`](fase-7-us10-perfil.md).)*
 - **El estado vive en el ROADMAP**, no aquí. Si un documento de fase contradice al ROADMAP, manda el
   ROADMAP y hay que corregir la fase.
 - **Bloque de navegación.** Cada ADR, feature, deuda, US y FD lleva bajo el título una línea

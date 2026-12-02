@@ -296,6 +296,11 @@ Sugerencia de reparto entre los dos, porque las dos mitades no se bloquean entre
 > que corra el job). Es el aviso que ya proponía el punto 3 de *Cómo se cierra* de [DT-30](Deudas/DT-30.md).
 > Como no perfila a nadie, **no depende de la revisión legal y podría adelantarse** a US-07.02: queda como
 > **candidata**, sin US ni número todavía (lo decide el usuario). **Con esto Q6 queda respondida entera.**
+>
+> **2026-12-02:** el usuario decidió dónde va la lista: en **US-08 reducida** ([plan](US/08-ficha-paciente.md),
+> [Fase 6](Fases/fase-6-us08-ficha.md)), como `GET /api/citas/sin-cerrar` (citas `pendiente` o `confirmada` con
+> `inicio` ya pasado, del profesional del token, la más reciente primero, tope 100), junto con la corrección de un
+> cierre en 7 días ([DT-48](Deudas/DT-48.md)).
 
 **Por qué es lo más urgente del tablero:** el historial de comportamiento del paciente
 —[DT-11](Deudas/DT-11.md), el diferenciador del producto y un pilar del MVP— **no se está

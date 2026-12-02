@@ -67,6 +67,7 @@ Desde cualquier documento se llega a su fase, y desde la fase a todo lo demás.
 | qué riesgo se está aceptando | [Deudas/README § Lo que hay que mirar primero](Deudas/README.md#lo-que-hay-que-mirar-primero) → la deuda |
 | qué falta, en lo legal, antes de la primera clínica con pacientes reales | [Cumplimiento § Lo que falta](Cumplimiento/README.md#lo-que-falta-por-prioridad) → la deuda |
 | entender los términos del paciente y la prueba de su aceptación (lo último en producción, desde el 2026-11-16) | [ADR-16](Decisions/ADR-16.md) → el plan [US-11](US/11-terminos-paciente.md) → la feature [us11-terminos-paciente](Features/us11-terminos-paciente.md) |
+| entender lo que viene: la ficha del paciente y el riesgo de la cita (en diseño desde el 2026-12-02) | [Fase 6](Fases/fase-6-us08-ficha.md) → el plan [US-08](US/08-ficha-paciente.md); la [enmienda de ADR-14](Decisions/ADR-14.md#enmienda-2026-12-02-riesgo-de-la-cita-sin-calificar-al-paciente) → el plan [US-07.02](US/07.02-riesgo-cita.md) → [ADR-17](Decisions/ADR-17.md) |
 | qué hay que decidir antes de avanzar | [PREGUNTAS-ABIERTAS § Por fase](PREGUNTAS-ABIERTAS.md#por-fase-del-roadmap) |
 | de dónde salió un cambio | [TRAZABILIDAD](TRAZABILIDAD.md) (commit → documento, con su fase) |
 | qué hizo el frontend | la sección *Contraparte en el frontend* de cada fase |
@@ -111,7 +112,11 @@ Desde cualquier documento se llega a su fase, y desde la fase a todo lo demás.
   toca; *antes: "pruebas manuales en curso"*). US-07.02 (calificación y riesgo) y US-07.03
   (acciones) aún sin plan y 🚧 **bloqueadas desde el 2026-10-30, plan incluido**, hasta que un abogado revise el
   contexto legal de ADR-14; las decisiones de producto de US-07.02, aprobadas ese mismo día, siguen vigentes.
-  *Antes (hasta el bloqueo): "su plan es el siguiente paso".*
+  *Antes (hasta el bloqueo): "su plan es el siguiente paso".* **2026-12-02:** [US-07.02](US/07.02-riesgo-cita.md)
+  pasa a ser **riesgo de la cita** (solo señales de la cita, sin calificar al paciente), desbloqueada y 🔶 en diseño;
+  la calificación pasa a **US-07.04** (espera los términos v2.0) y US-07.03 sigue 🚧.
+  [US-08](US/08-ficha-paciente.md) ficha del paciente, **reducida** (sin notas ni lista; corrección de un cierre y citas
+  sin cerrar; 🔶 en diseño desde el 2026-12-02, entrega 1 antes de US-07.02).
   [US-10](US/10-perfil-cuenta.md) perfil, suscripción y soporte (✅ en producción desde el 2026-11-01, cierre pendiente
   de las pruebas manuales; Q18 y Q19 respondidas el 2026-11-14 y `SOPORTE_CORREO_DESTINO` en production desde el
   2026-11-17; [ADR-15](Decisions/ADR-15.md) aceptado; feature
@@ -168,8 +173,9 @@ está en producción desde el 2026-10-17.
 | [Fase 2](Fases/fase-2-us03-recordatorios.md) — US-03 recordatorios | ✅ **cerrada en producción (2026-10-07)** · [pendientes posteriores](Fases/fase-2-us03-recordatorios.md#pendientes-posteriores) |
 | [Fase 3](Fases/fase-3-us04-respuesta-paciente.md) — US-04 respuesta del paciente | ✅ **en producción (2026-10-17)** · cierre pendiente de las pruebas manuales · [us04](Features/us04-respuesta-paciente.md) · fuera del MVP |
 | [Fase 4](Fases/fase-4-us05-alertas.md) — US-05 alertas | ⬜ fuera del MVP |
-| [Fase 5](Fases/fase-5-us07-scoring.md) — US-07 scoring | 🔶 US-07.01 (registro de hechos) ✅ **cerrada** (pruebas manuales completas el 2026-11-01, cierre documentado el 2026-11-14; [us0701](Features/us0701-registro-hechos.md)); en producción desde el 2026-10-20, antes que la Fase 4; job G1 prendido el 2026-10-27 · US-07.02 y US-07.03 🚧 bloqueadas desde el 2026-10-30, plan incluido (siguen en la v2), con las decisiones de producto de US-07.02 aprobadas ese día y vigentes · nada más que construir mientras dure el bloqueo · *antes (2026-10-30 → 2026-11-14): pruebas manuales en curso; siguiente: cerrar US-07.01 · antes: ⏸ v2 (siguiente: el plan de US-07.02)* |
-| [Fase 6 y US-09](Fases/fases-6-us09-sin-diseno.md) | ⬜ sin diseño |
+| [Fase 5](Fases/fase-5-us07-scoring.md) — US-07 scoring | **(2026-12-02)** 🔶 **US-07.02 · riesgo de la cita: desbloqueada y en diseño** ([plan](US/07.02-riesgo-cita.md), [enmienda de ADR-14](Decisions/ADR-14.md#enmienda-2026-12-02-riesgo-de-la-cita-sin-calificar-al-paciente), [ADR-17](Decisions/ADR-17.md) propuesto), entrega 2, después de US-08 · US-07.04 · calificación del paciente ⬜, espera los términos v2.0 · US-07.03 🚧 · *antes (2026-11-14 → 2026-12-02):* 🔶 US-07.01 (registro de hechos) ✅ **cerrada** (pruebas manuales completas el 2026-11-01, cierre documentado el 2026-11-14; [us0701](Features/us0701-registro-hechos.md)); en producción desde el 2026-10-20, antes que la Fase 4; job G1 prendido el 2026-10-27 · US-07.02 y US-07.03 🚧 bloqueadas desde el 2026-10-30, plan incluido (siguen en la v2), con las decisiones de producto de US-07.02 aprobadas ese día y vigentes · nada más que construir mientras dure el bloqueo · *antes (2026-10-30 → 2026-11-14): pruebas manuales en curso; siguiente: cerrar US-07.01 · antes: ⏸ v2 (siguiente: el plan de US-07.02)* |
+| [Fase 6](Fases/fase-6-us08-ficha.md) — US-08 ficha del paciente (reducida) | 🔶 **en diseño (2026-12-02)** · ficha sin notas ni lista, corrección de un cierre en 7 días, citas sin cerrar ([DT-47](Deudas/DT-47.md), [DT-48](Deudas/DT-48.md)) · [plan](US/08-ficha-paciente.md) · entrega 1 de `feature/fase6-ficha-riesgo` · contrae [DT-64](Deudas/DT-64.md) (prevista) · *antes: "Fase 6 y US-09 · ⬜ sin diseño", en `Fases/fases-6-us09-sin-diseno.md`* |
+| [US-09](Fases/us09-sin-definir.md) | ⬜ sin definir |
 | [Fase 7](Fases/fase-7-us10-perfil.md) — US-10 perfil, suscripción y soporte | ✅ **en producción (2026-11-01)** · cierre pendiente de las pruebas manuales · Q18 y Q19 respondidas (2026-11-14); `SOPORTE_CORREO_DESTINO` en production desde el 2026-11-17 · [us10](Features/us10-perfil-cuenta.md) · [ADR-15](Decisions/ADR-15.md) aceptado · [plan](US/10-perfil-cuenta.md) · *antes: cierre pendiente también de Q18/Q19; 🔶 implementada, en `develop` con el release a `main` abierto (2026-11-01); 🔶 en diseño (2026-10-31); ⬜ sin diseño* |
 | — US-11 términos del paciente (transversal: [Cumplimiento](Cumplimiento/README.md)) | ✅ **en producción (2026-11-16)** · verificada en production (2026-11-20) · [us11](Features/us11-terminos-paciente.md) · [ADR-16](Decisions/ADR-16.md) aceptado · [plan](US/11-terminos-paciente.md) |
 
