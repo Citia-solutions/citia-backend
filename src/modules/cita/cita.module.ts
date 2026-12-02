@@ -12,6 +12,7 @@ import { PacienteRepository } from '../paciente/domain/paciente.repository';
 import { CierreGhostingService } from './application/cierre-ghosting.service';
 import { CitasService } from './application/citas.service';
 import { EnlacesCitaService } from './application/enlaces-cita.service';
+import { FichaPacienteService } from './application/ficha-paciente.service';
 import { CambioCitaRepository } from './domain/cambio-cita.repository';
 import { CandidatasGhosting } from './domain/candidatas-ghosting';
 import { CitaRepository } from './domain/cita.repository';
@@ -29,6 +30,7 @@ import { TypeOrmEnlaceCitaRepository } from './infrastructure/persistence/typeor
 import { claveEnlaceCita } from './infrastructure/seguridad/clave-enlace-cita';
 import { HmacDerivadorTokenEnlace } from './infrastructure/seguridad/hmac-derivador-token-enlace';
 import { CitasController } from './presentation/citas.controller';
+import { FichaPacienteController } from './presentation/ficha-paciente.controller';
 
 @Module({
   imports: [
@@ -46,7 +48,10 @@ import { CitasController } from './presentation/citas.controller';
     // TransactionRunner: agendar escribe en dos tablas y debe ser atomico.
     SharedModule,
   ],
-  controllers: [CitasController],
+  // FichaPacienteController (US-08, F1): `GET /pacientes/:id` y
+  // `GET /pacientes/:id/citas`. Comparte el prefijo con `PacientesController`
+  // (módulo `paciente`, POST y PATCH): métodos distintos, sin choque.
+  controllers: [CitasController, FichaPacienteController],
   providers: [
     {
       provide: CitasService,
@@ -148,6 +153,21 @@ import { CitasController } from './presentation/citas.controller';
       // paginado. Solo lectura, solo `citas` y `cambios_cita`.
       provide: LectorHistorialPaciente,
       useClass: SqlLectorHistorialPaciente,
+    },
+    {
+      // Ficha del paciente (US-08, F1): caso de uso sin Nest (ADR-02).
+      provide: FichaPacienteService,
+      useFactory: (
+        pacientes: PacienteRepository,
+        lector: LectorHistorialPaciente,
+        config: ConfigService,
+      ) =>
+        new FichaPacienteService(
+          pacientes,
+          lector,
+          config.get<string>('APP_TZ', 'America/Santiago'),
+        ),
+      inject: [PacienteRepository, LectorHistorialPaciente, ConfigService],
     },
     {
       // Caso de uso del job G1 sin Nest (ADR-02): se arma con fábrica. Lo

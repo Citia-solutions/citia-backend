@@ -51,6 +51,13 @@ export class CitaDetalleDto {
   // cancelada. En otro caso, `null`.
   confirmadaPor: ActorCambio | null;
   canceladaPor: ActorCambio | null;
+  // US-08 (DT-48), aditivo: hasta cuándo se puede corregir el cierre
+  // (`primerCierre + 7 días`; se corrige mientras `ahora < corregibleHasta`).
+  // Solo en `asistio`, `no_asistio` o `ghosting` con primer cierre en la
+  // bitácora; si no, `null`. Viene aunque ya haya vencido: el voucher puede
+  // decir "ya no se puede corregir". `corregirCierre` en `accionesPermitidas`
+  // dice si todavía se puede.
+  corregibleHasta: Date | null;
 
   constructor(partial: CitaDetalleDto) {
     Object.assign(this, partial);

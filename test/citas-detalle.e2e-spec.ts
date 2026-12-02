@@ -743,7 +743,7 @@ describe('GET /api/citas/:id — voucher (e2e sin BD, US-02.08)', () => {
       estadoNuevo: string | null;
       motivo: string | null;
       actorTipo: string;
-      actorId: string | null;
+      correccion: boolean;
       pedidoPor: string | null;
     }
 
@@ -840,12 +840,18 @@ describe('GET /api/citas/:id — voucher (e2e sin BD, US-02.08)', () => {
             estadoAnterior: 'pendiente',
             estadoNuevo: 'asistio',
             actorTipo: 'profesional',
-            actorId: USUARIO_A,
+            correccion: false,
             pedidoPor: null,
           }),
         ]);
+        // US-08 (F7): el historial ya no expone tenantId, actorId ni citaId
+        const [cambio] = await verHistorial(CITA_PASADA);
+        expect(cambio).not.toHaveProperty('tenantId');
+        expect(cambio).not.toHaveProperty('actorId');
+        expect(cambio).not.toHaveProperty('citaId');
+        // US-08: recién cerrada, se puede corregir
         const detalle = await verDetalle(CITA_PASADA);
-        expect(detalle.accionesPermitidas).toEqual([]);
+        expect(detalle.accionesPermitidas).toEqual(['corregirCierre']);
         // Nunca confirmó: no se inventa una confirmación
         expect(detalle.confirmadaPor).toBeNull();
       });
@@ -862,12 +868,12 @@ describe('GET /api/citas/:id — voucher (e2e sin BD, US-02.08)', () => {
             estadoAnterior: 'pendiente',
             estadoNuevo: 'ghosting',
             actorTipo: 'profesional',
-            actorId: USUARIO_A,
+            correccion: false,
           }),
         ]);
         const detalle = await verDetalle(CITA_PASADA);
         expect(detalle.estado).toBe('ghosting');
-        expect(detalle.accionesPermitidas).toEqual([]);
+        expect(detalle.accionesPermitidas).toEqual(['corregirCierre']);
       });
 
       it.each<[string, EstadoCita]>([
@@ -940,7 +946,7 @@ describe('GET /api/citas/:id — voucher (e2e sin BD, US-02.08)', () => {
           expect(cambio).toMatchObject({
             tipo: tiposDeCambio[accion],
             actorTipo: 'profesional',
-            actorId: USUARIO_A,
+            correccion: false,
             pedidoPor,
           });
         },

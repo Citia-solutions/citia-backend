@@ -38,6 +38,10 @@ src/modules/paciente/
 | POST | `/pacientes` | 201 / 400 | `consentimiento: true` y `terminosVersion` obligatorios (US-11, D6); una transacción: `resolverOCrear` + aceptación de canal `profesional` a nombre del usuario del token; responde `consentimiento: true` |
 | PATCH | `/pacientes/:id` | 200 / 400 / 404 | solo `telefono` y `correo` (ADR-13 §14); **no** toca el consentimiento |
 
+> **`GET /pacientes/:id` y `GET /pacientes/:id/citas` (la ficha, US-08) NO viven aquí:** están en el módulo `cita`
+> (`FichaPacienteController`, ver `src/modules/cita/CLAUDE.md`), porque leen tablas de `cita` y este módulo no importa
+> módulos de negocio. Mismo prefijo `pacientes`, métodos distintos.
+
 ## Reglas del módulo
 
 - **Tenant y usuario del token, nunca del body.**

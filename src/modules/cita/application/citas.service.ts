@@ -38,13 +38,16 @@ import {
 import {
   Cita,
   DURACION_MAXIMA_MIN,
+  ESTADOS_CON_CIERRE,
   ESTADOS_VIGENTES,
   EstadoCita,
   OrigenCita,
 } from '../domain/cita.entity';
 import { CitaRepository } from '../domain/cita.repository';
+import { corregibleHasta, Desenlace } from '../domain/correccion-cierre';
 import { EnlaceCita } from '../domain/enlace-cita.entity';
 import { AvisosCitaDto } from '../presentation/dto/avisos-cita.dto';
+import { CambioCitaDto } from '../presentation/dto/cambio-cita.dto';
 import { CitaDashboardDto } from '../presentation/dto/cita-dashboard.dto';
 import {
   CitaDetalleDto,
@@ -66,6 +69,12 @@ import { RangoFechasInvalidoError } from './rango-fechas-invalido.error';
  */
 export const MAX_DIAS_RANGO = 42;
 
+/**
+ * Tope de la lista de citas sin cerrar (US-08, F6): las 100 más recientes. Si
+ * llegan 100, el frontend dice "las 100 más recientes".
+ */
+export const TOPE_SIN_CERRAR = 100;
+
 // Props del cambio que el caso de uso decide; el resto (cita, tenant, actor)
 // lo rellena el esqueleto (`aplicar`), que es quien conoce el contexto.
 type DetalleCambio = Omit<
@@ -77,8 +86,15 @@ type DetalleCambio = Omit<
  * Una operacion de dominio sobre una cita ya cargada: aplica la transicion
  * (la regla vive en la entidad, ADR-04 §1) y devuelve el detalle del cambio
  * para la bitacora. La misma operacion sirve al profesional y al paciente.
+ *
+ * Recibe el `tx` de la mutacion y puede ser asincrona (US-08): la correccion
+ * de un cierre lee el primer cierre de la bitacora DENTRO del tx, con la cita
+ * ya bloqueada, antes de la regla de dominio. Las demas lo ignoran.
  */
-type OperacionCita = (cita: Cita) => DetalleCambio;
+type OperacionCita = (
+  cita: Cita,
+  tx: TransactionContext,
+) => DetalleCambio | Promise<DetalleCambio>;
 
 const confirmarCita: OperacionCita = (cita) => {
   cita.confirmar();
@@ -137,6 +153,26 @@ interface OpcionesMutacion {
  * `pendiente` puede ir directo a `asistio`, asi que en estos estados ademas se
  * exige que la confirmacion sea posterior al ultimo reagendamiento (H9).
  */
+/**
+ * Tipo de la bitácora del estado de destino de una corrección (US-08, E9.2):
+ * el del desenlace nuevo, sin valor nuevo en el enum. `corregirCierre` solo
+ * devuelve estos tres (lo garantiza la entidad).
+ */
+function tipoDelCierre(destino: EstadoCita): TipoCambio {
+  switch (destino) {
+    case EstadoCita.ASISTIO:
+      return TipoCambio.ASISTIO;
+    case EstadoCita.NO_ASISTIO:
+      return TipoCambio.NO_ASISTIO;
+    case EstadoCita.GHOSTING:
+      return TipoCambio.GHOSTING;
+    default:
+      throw new Error(
+        `Integridad: una corrección no puede terminar en "${destino}"`,
+      );
+  }
+}
+
 const ESTADOS_CON_CONFIRMACION: readonly EstadoCita[] = [
   EstadoCita.CONFIRMADA,
   EstadoCita.ASISTIO,
@@ -352,6 +388,51 @@ export class CitasService {
               ? TipoCambio.GHOSTING
               : TipoCambio.NO_ASISTIO,
         };
+      },
+    );
+  }
+
+  /**
+   * Corrige el desenlace de una cita cerrada (US-08, DT-48; ADR-14 E9), dentro
+   * de 7 días desde su PRIMER cierre. Mismo esqueleto que las marcas: carga
+   * con bloqueo, y DENTRO del tx (con la cita ya bloqueada) lee el primer
+   * cierre de la bitácora y deja la regla a la entidad (`corregirCierre`).
+   *
+   * Bitácora: una fila NUEVA con el tipo del destino (`asistio`, `no_asistio`
+   * o `ghosting`), `estado_anterior` = el terminal previo, actor
+   * `profesional` y el motivo (la fila original no se toca). Hecho: ninguno
+   * nuevo (E9.3): `CitaAsistida` si el destino es `asistio`, si no
+   * `CitaNoAsistida`. Respuesta sin `avisos`.
+   *
+   * @throws CitaNoEncontradaError (404), TransicionEstadoInvalidaError (409:
+   *   cancelada, vigente, sin primer cierre o mismo desenlace),
+   *   PlazoCorreccionVencidoError (409).
+   */
+  async corregirCierre(
+    citaId: string,
+    dto: { desenlace: Desenlace; motivo?: string },
+    usuario: AuthenticatedUser,
+  ): Promise<CitaResponseDto> {
+    // El hecho lo decide el desenlace elegido: `asistio` siempre termina en
+    // `asistio`; "No asistió", en `no_asistio` o `ghosting`.
+    const nombreEvento =
+      dto.desenlace === 'asistio' ? 'CitaAsistida' : 'CitaNoAsistida';
+    return this.mutarComoProfesional(
+      citaId,
+      usuario,
+      nombreEvento,
+      async (cita, tx) => {
+        const cierre = await this.cambioCitaRepository.primerCierre(
+          cita.id,
+          cita.tenantId,
+          tx,
+        );
+        const destino = cita.corregirCierre(
+          dto.desenlace,
+          this.reloj(),
+          cierre,
+        );
+        return { tipo: tipoDelCierre(destino), motivo: dto.motivo };
       },
     );
   }
@@ -611,6 +692,13 @@ export class CitasService {
       usuario.tenantId,
     );
 
+    // US-08 (DT-48): el primer cierre, solo si la cita tiene un desenlace
+    // (sin bloqueo; el 409 de la corrección sigue siendo el guardián real).
+    const cierre = ESTADOS_CON_CIERRE.includes(cita.estado)
+      ? await this.cambioCitaRepository.primerCierre(cita.id, usuario.tenantId)
+      : null;
+    const ahora = this.reloj();
+
     return new CitaDetalleDto({
       id: cita.id,
       estado: cita.estado,
@@ -627,10 +715,12 @@ export class CitasService {
       }),
       // La regla vive en la entidad (ADR-04 §1); el service solo la transporta.
       // Con el reloj del servicio: `asistencia` e `inasistencia` solo desde la
-      // hora de inicio (US-07.01).
-      accionesPermitidas: cita.accionesPermitidas(this.reloj()),
+      // hora de inicio (US-07.01); `corregirCierre`, dentro del plazo (US-08).
+      accionesPermitidas: cita.accionesPermitidas(ahora, cierre),
       confirmadaPor,
       canceladaPor,
+      // Aunque ya haya vencido: el voucher puede decir "ya no se puede".
+      corregibleHasta: cierre ? corregibleHasta(cierre) : null,
     });
   }
 
@@ -666,14 +756,39 @@ export class CitasService {
     );
   }
 
-  /** Historial completo de cambios de una cita, del mas antiguo al mas reciente. */
+  /**
+   * Historial completo de cambios de una cita, del mas antiguo al mas
+   * reciente (`ocurrido_en, id`), como `CambioCitaDto` (US-08, F7): sin
+   * `tenantId`, `actorId` ni `citaId`, y con `correccion` (= `estadoAnterior`
+   * terminal con desenlace).
+   */
   async historial(
     citaId: string,
     usuario: AuthenticatedUser,
-  ): Promise<CambioCita[]> {
+  ): Promise<CambioCitaDto[]> {
     // Verifica pertenencia al tenant antes de exponer el historial.
     await this.cargar(citaId, usuario.tenantId);
-    return this.cambioCitaRepository.historialDeCita(citaId, usuario.tenantId);
+    const cambios = await this.cambioCitaRepository.historialDeCita(
+      citaId,
+      usuario.tenantId,
+    );
+    return cambios.map((cambio) => CitasService.aCambioDto(cambio));
+  }
+
+  /**
+   * Citas SIN CERRAR del profesional del token (US-08, F6): `pendiente` o
+   * `confirmada` ya empezadas (`inicio ≤ ahora`, con el reloj del servicio),
+   * de la más reciente a la más antigua, a lo más `TOPE_SIN_CERRAR`. Misma
+   * forma que la agenda (`CitaDashboardDto`).
+   */
+  async sinCerrar(usuario: AuthenticatedUser): Promise<CitaDashboardDto[]> {
+    const citas = await this.citaRepository.buscarSinCerrar(
+      usuario.userId,
+      usuario.tenantId,
+      this.reloj(),
+      TOPE_SIN_CERRAR,
+    );
+    return this.aDashboard(citas, usuario.tenantId);
   }
 
   // ---------------------------------------------------------------------
@@ -776,7 +891,7 @@ export class CitasService {
   ): Promise<Cita> {
     const estadoAnterior = cita.estado;
 
-    const detalle = operacion(cita);
+    const detalle = await operacion(cita, tx);
 
     const guardada = await this.citaRepository.guardar(cita, tx);
 
@@ -1010,6 +1125,25 @@ export class CitasService {
 
     return new AvisosCitaDto({
       solapamientos: await this.aDashboard(choques, cita.tenantId, tx),
+    });
+  }
+
+  /** Proyección pública de un cambio de la bitácora (US-08, F7). */
+  private static aCambioDto(cambio: CambioCita): CambioCitaDto {
+    return new CambioCitaDto({
+      id: cambio.id,
+      tipo: cambio.tipo,
+      estadoAnterior: cambio.estadoAnterior,
+      estadoNuevo: cambio.estadoNuevo,
+      inicioAnterior: cambio.inicioAnterior,
+      inicioNuevo: cambio.inicioNuevo,
+      motivo: cambio.motivo,
+      actorTipo: cambio.actorTipo,
+      pedidoPor: cambio.pedidoPor,
+      correccion:
+        cambio.estadoAnterior !== null &&
+        ESTADOS_CON_CIERRE.includes(cambio.estadoAnterior),
+      ocurridoEn: cambio.ocurridoEn,
     });
   }
 
