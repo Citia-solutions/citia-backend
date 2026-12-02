@@ -3,9 +3,12 @@
  *
  * Lo comparten el motor (`evaluar-riesgo.ts`), la foto
  * (`EvaluacionesRiesgoRepository`, columnas `nivel` y `motivos`) y la API.
- * La interfaz `ReglaRiesgo` (la Estrategia, que depende de
- * `ParametrosRiesgo`) se agrega en este mismo archivo junto con el motor.
+ * La interfaz `ReglaRiesgo` es la Estrategia: cada señal, una clase en
+ * `reglas/`, con la misma forma.
  */
+
+import type { ParametrosRiesgo } from './parametros-riesgo';
+import type { SenalesCita } from './senales-cita';
 
 /** Los tres niveles, de menor a mayor. Es el CHECK de `evaluaciones_riesgo.nivel`. */
 export const NIVELES_RIESGO = ['bajo', 'medio', 'alto'] as const;
@@ -32,6 +35,23 @@ export type MotivoRiesgo = (typeof MOTIVOS_RIESGO)[number];
 export interface AporteRegla {
   motivo: MotivoRiesgo;
   puntos: number;
+}
+
+/**
+ * Una señal del riesgo de la cita (patrón Estrategia / Especificación,
+ * ADR-14 E6): todas las reglas tienen la misma forma y el motor solo suma sus
+ * aportes. Una regla es pura (sin reloj propio, sin E/S) y no conoce a las
+ * demás. US-07.04 agregará la suya (`CalificacionPaciente`) sin tocar el motor.
+ */
+export interface ReglaRiesgo {
+  /** El motivo que aporta cuando se cumple (uno por regla). */
+  readonly motivo: MotivoRiesgo;
+  /** `null` si la señal no se cumple para esta cita en este `ahora`. */
+  aporte(
+    senales: SenalesCita,
+    ahora: Date,
+    parametros: ParametrosRiesgo,
+  ): AporteRegla | null;
 }
 
 /** Resultado de evaluar una cita vigente y futura. */

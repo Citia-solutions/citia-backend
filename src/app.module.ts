@@ -9,6 +9,7 @@ import { PacienteModule } from './modules/paciente/paciente.module';
 import { PortalPacienteModule } from './modules/portal-paciente/portal-paciente.module';
 import { RecordatorioPlanificacionModule } from './modules/recordatorio/recordatorio-planificacion.module';
 import { RecordatorioModule } from './modules/recordatorio/recordatorio.module';
+import { RiesgoModule } from './modules/riesgo/riesgo.module';
 import { SolicitudModule } from './modules/solicitud/solicitud.module';
 import { SoportePlanificacionModule } from './modules/soporte/soporte-planificacion.module';
 import { SoporteModule } from './modules/soporte/soporte.module';
@@ -70,6 +71,10 @@ import { PlanificacionModule } from './shared/planificacion.module';
     //la fila pendiente; el correo lo envia el job de SoportePlanificacionModule.
     //Usa el canal de correo de recordatorio por archivo, sin importarlo (DT-59).
     SoporteModule,
+    //Riesgo de la cita (US-07.02, ADR-14 E8): GET /api/riesgo/citas, calculado
+    //al leer. Lee citas/cambios/recordatorios/enlaces con SQL propio (ADR-17);
+    //no importa paciente y nadie lo importa. RIESGO_CITA_ACTIVO=false la apaga.
+    RiesgoModule,
     //Planificador en proceso (ADR-12 §5): despachador del outbox y purga.
     //Solo aqui, para que las e2e parciales no levanten jobs. Con
     //PLANIFICADOR_ACTIVO=false (default en tests) no programa nada.
