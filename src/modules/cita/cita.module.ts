@@ -17,10 +17,12 @@ import { CandidatasGhosting } from './domain/candidatas-ghosting';
 import { CitaRepository } from './domain/cita.repository';
 import { DerivadorTokenEnlace } from './domain/derivador-token-enlace';
 import { EnlaceCitaRepository } from './domain/enlace-cita.repository';
+import { LectorHistorialPaciente } from './domain/lector-historial-paciente';
 import { CambioCitaOrmEntity } from './infrastructure/persistence/cambio-cita.orm-entity';
 import { CitaOrmEntity } from './infrastructure/persistence/cita.orm-entity';
 import { EnlaceCitaOrmEntity } from './infrastructure/persistence/enlace-cita.orm-entity';
 import { SqlCandidatasGhosting } from './infrastructure/persistence/sql-candidatas-ghosting';
+import { SqlLectorHistorialPaciente } from './infrastructure/persistence/sql-lector-historial-paciente';
 import { TypeOrmCambioCitaRepository } from './infrastructure/persistence/typeorm-cambio-cita.repository';
 import { TypeOrmCitaRepository } from './infrastructure/persistence/typeorm-cita.repository';
 import { TypeOrmEnlaceCitaRepository } from './infrastructure/persistence/typeorm-enlace-cita.repository';
@@ -140,6 +142,12 @@ import { CitasController } from './presentation/citas.controller';
       // `recordatorios` y `solicitudes_cita` sin importar sus módulos.
       provide: CandidatasGhosting,
       useClass: SqlCandidatasGhosting,
+    },
+    {
+      // Ficha del paciente (US-08, F2): contadores de 12 meses e historial
+      // paginado. Solo lectura, solo `citas` y `cambios_cita`.
+      provide: LectorHistorialPaciente,
+      useClass: SqlLectorHistorialPaciente,
     },
     {
       // Caso de uso del job G1 sin Nest (ADR-02): se arma con fábrica. Lo

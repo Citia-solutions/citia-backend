@@ -25,6 +25,10 @@ import {
   OrigenCita,
 } from '../src/modules/cita/domain/cita.entity';
 import { CitaRepository } from '../src/modules/cita/domain/cita.repository';
+import {
+  PrimerCierre,
+  TIPOS_CIERRE,
+} from '../src/modules/cita/domain/primer-cierre';
 import { CitasController } from '../src/modules/cita/presentation/citas.controller';
 import { PacientesService } from '../src/modules/paciente/application/pacientes.service';
 import { Paciente } from '../src/modules/paciente/domain/paciente.entity';
@@ -141,6 +145,28 @@ class InMemoryCitaRepository extends CitaRepository {
         ),
     );
   }
+
+  // Como el adaptador: pendiente|confirmada ya empezadas, `inicio` desc.
+  buscarSinCerrar(
+    usuarioId: string,
+    tenantId: string,
+    ahora: Date,
+    limite: number,
+  ): Promise<Cita[]> {
+    return Promise.resolve(
+      [...this.citas.values()]
+        .filter(
+          (c) =>
+            c.tenantId === tenantId &&
+            c.usuarioId === usuarioId &&
+            (c.estado === EstadoCita.PENDIENTE ||
+              c.estado === EstadoCita.CONFIRMADA) &&
+            c.inicio.getTime() <= ahora.getTime(),
+        )
+        .sort((a, b) => b.inicio.getTime() - a.inicio.getTime())
+        .slice(0, Math.max(0, limite)),
+    );
+  }
 }
 
 class InMemoryCambioCitaRepository extends CambioCitaRepository {
@@ -188,6 +214,25 @@ class InMemoryCambioCitaRepository extends CambioCitaRepository {
       }
     }
     return Promise.resolve(resultado);
+  }
+
+  // El cierre más antiguo; sin `estadoAnterior` → null, como el adaptador.
+  primerCierre(citaId: string, tenantId: string): Promise<PrimerCierre | null> {
+    const primero = this.cambios
+      .filter(
+        (c) =>
+          c.citaId === citaId &&
+          c.tenantId === tenantId &&
+          TIPOS_CIERRE.includes(c.tipo),
+      )
+      .sort((a, b) => a.ocurridoEn.getTime() - b.ocurridoEn.getTime())[0];
+    if (!primero || primero.estadoAnterior === null) {
+      return Promise.resolve(null);
+    }
+    return Promise.resolve({
+      ocurridoEn: primero.ocurridoEn,
+      estadoAnterior: primero.estadoAnterior,
+    });
   }
 }
 

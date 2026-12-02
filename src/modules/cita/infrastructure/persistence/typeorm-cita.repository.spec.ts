@@ -4,6 +4,7 @@ import {
   EntityManager,
   In,
   LessThan,
+  LessThanOrEqual,
   MoreThanOrEqual,
   Repository,
 } from 'typeorm';
@@ -318,6 +319,64 @@ describe('TypeOrmCitaRepository', () => {
       // Assert
       expect(repoTx.find).toHaveBeenCalledTimes(1);
       expect(repoOrm.find).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('buscarSinCerrar (US-08, F6)', () => {
+    const AHORA = new Date('2026-12-02T15:00:00.000Z');
+
+    it('debería filtrar por tenant + profesional, pendiente|confirmada con inicio <= ahora, inicio DESC, hasta el límite', async () => {
+      // Act
+      await repositorio.buscarSinCerrar('usuario-1', 'tenant-1', AHORA, 100);
+
+      // Assert
+      expect(repoOrm.find).toHaveBeenCalledWith({
+        where: {
+          tenantId: 'tenant-1',
+          usuarioId: 'usuario-1',
+          estado: In([EstadoCita.PENDIENTE, EstadoCita.CONFIRMADA]),
+          inicio: LessThanOrEqual(AHORA),
+        },
+        order: { inicio: 'DESC', id: 'DESC' },
+        take: 100,
+      });
+    });
+
+    it('debería devolver [] sin consultar con un límite menor que 1 o no entero', async () => {
+      for (const limite of [0, -1, 1.5, Number.NaN]) {
+        expect(
+          await repositorio.buscarSinCerrar(
+            'usuario-1',
+            'tenant-1',
+            AHORA,
+            limite,
+          ),
+        ).toEqual([]);
+      }
+      expect(repoOrm.find).not.toHaveBeenCalled();
+    });
+
+    it('debería usar el repositorio del EntityManager cuando recibe tx y reconstituir las filas', async () => {
+      // Arrange
+      const repoTx = { find: jest.fn().mockResolvedValue([fila('c-1')]) };
+      const tx = {
+        getRepository: () => repoTx,
+      } as unknown as EntityManager;
+
+      // Act
+      const citas = await repositorio.buscarSinCerrar(
+        'usuario-1',
+        'tenant-1',
+        AHORA,
+        100,
+        tx,
+      );
+
+      // Assert
+      expect(repoTx.find).toHaveBeenCalledTimes(1);
+      expect(repoOrm.find).not.toHaveBeenCalled();
+      expect(citas.map((c) => c.id)).toEqual(['c-1']);
+      expect(citas[0]).toBeInstanceOf(Cita);
     });
   });
 });

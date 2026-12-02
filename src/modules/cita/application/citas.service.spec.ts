@@ -41,11 +41,13 @@ describe('CitasService', () => {
     buscarPorIds: jest.Mock;
     buscarDelDiaPorProfesional: jest.Mock;
     buscarPorProfesionalEnRango: jest.Mock;
+    buscarSinCerrar: jest.Mock;
   };
   let mockCambioCitaRepository: {
     registrar: jest.Mock;
     historialDeCita: jest.Mock;
     ultimosCambiosPorTipo: jest.Mock;
+    primerCierre: jest.Mock;
   };
   // Tipado con la firma del puerto (ADR-12 §2): `publicar(evento, tx)`.
   let mockEventos: {
@@ -83,11 +85,13 @@ describe('CitasService', () => {
       buscarPorIds: jest.fn().mockResolvedValue([]),
       buscarDelDiaPorProfesional: jest.fn(),
       buscarPorProfesionalEnRango: jest.fn().mockResolvedValue([]),
+      buscarSinCerrar: jest.fn().mockResolvedValue([]),
     };
     mockCambioCitaRepository = {
       registrar: jest.fn().mockResolvedValue(undefined),
       historialDeCita: jest.fn().mockResolvedValue([]),
       ultimosCambiosPorTipo: jest.fn().mockResolvedValue({}),
+      primerCierre: jest.fn().mockResolvedValue(null),
     };
     mockEventos = {
       publicar: jest

@@ -70,4 +70,23 @@ export abstract class CitaRepository {
     opciones?: { estados?: readonly EstadoCita[] },
     tx?: TransactionContext,
   ): Promise<Cita[]>;
+
+  /**
+   * Citas SIN CERRAR del profesional (US-08, F6; DT-30 punto 3): las de
+   * `usuarioId` en el tenant con estado `pendiente` o `confirmada` cuyo
+   * `inicio` ya llegó (`inicio <= ahora`, las mismas que el voucher deja
+   * marcar), sin límite hacia atrás. Orden `inicio DESC` (a igual inicio,
+   * `id DESC`), a lo más `limite` filas. Sin bloqueo.
+   *
+   * `ahora` lo da quien llama (el reloj del servicio). Con `limite` menor que
+   * 1 devuelve [] sin consultar. El filtro por tenantId + usuarioId es
+   * requisito de seguridad.
+   */
+  abstract buscarSinCerrar(
+    usuarioId: string,
+    tenantId: string,
+    ahora: Date,
+    limite: number,
+    tx?: TransactionContext,
+  ): Promise<Cita[]>;
 }
