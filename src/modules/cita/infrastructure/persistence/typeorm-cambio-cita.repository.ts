@@ -12,6 +12,8 @@ import {
   CambioCitaRepository,
   UltimoCambio,
 } from '../../domain/cambio-cita.repository';
+import { EstadoCita } from '../../domain/cita.entity';
+import { PrimerCierre, TIPOS_CIERRE } from '../../domain/primer-cierre';
 import { CambioCitaOrmEntity } from './cambio-cita.orm-entity';
 
 @Injectable()
@@ -44,7 +46,8 @@ export class TypeOrmCambioCitaRepository extends CambioCitaRepository {
   ): Promise<CambioCita[]> {
     const filas = await this.repoFor(tx).find({
       where: { citaId, tenantId },
-      order: { ocurridoEn: 'ASC' },
+      // US-08 (F7): a igual instante, el `id` desempata de forma estable.
+      order: { ocurridoEn: 'ASC', id: 'ASC' },
     });
     return filas.map((orm) => this.toDomain(orm));
   }
@@ -82,6 +85,34 @@ export class TypeOrmCambioCitaRepository extends CambioCitaRepository {
       };
     }
     return resultado;
+  }
+
+  async primerCierre(
+    citaId: string,
+    tenantId: string,
+    tx?: TransactionContext,
+  ): Promise<PrimerCierre | null> {
+    // Usa `idx_cambio_cita_ocurrido` (cita_id, ocurrido_en). Tipos y estado
+    // por texto: el nombre del tipo enum difiere entre la migración y
+    // `synchronize`.
+    const filas = await this.repoFor(tx).query<
+      { ocurridoEn: Date; estadoAnterior: EstadoCita | null }[]
+    >(
+      `SELECT "ocurrido_en"           AS "ocurridoEn",
+              "estado_anterior"::text AS "estadoAnterior"
+         FROM "cambios_cita"
+        WHERE "cita_id" = $1
+          AND "tenant_id" = $2
+          AND "tipo"::text = ANY($3::text[])
+        ORDER BY "ocurrido_en" ASC, "id" ASC
+        LIMIT 1`,
+      [citaId, tenantId, [...TIPOS_CIERRE]],
+    );
+    const [fila] = Array.isArray(filas) ? filas : [];
+    // Sin cierre, o un primer cierre sin `estado_anterior` (inconsistente):
+    // quien llama no puede decidir el destino de una corrección.
+    if (!fila || fila.estadoAnterior === null) return null;
+    return { ocurridoEn: fila.ocurridoEn, estadoAnterior: fila.estadoAnterior };
   }
 
   private toDomain(orm: CambioCitaOrmEntity): CambioCita {

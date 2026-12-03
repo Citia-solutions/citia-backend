@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { dirname, join, posix, relative } from 'node:path';
 
 import { preProcessFile } from 'typescript';
 
@@ -16,6 +16,11 @@ import { preProcessFile } from 'typescript';
  *
  * Alcance: todo `.ts` (también los `*.spec.ts`) bajo `src/modules/<m>/domain`,
  * `src/modules/<m>/application`, `src/shared/domain` y `src/shared/application`.
+ *
+ * Además, ADR-14 decisión 7 y E8 (US-07.02): NADA bajo `src/modules/riesgo/`
+ * (ninguna capa, también los specs) importa del módulo `paciente`. La otra
+ * mitad de la regla (el SQL de `riesgo` no nombra `pacientes` ni columnas de
+ * la persona) vive en `src/lectores-sql.spec.ts` (ADR-17).
  */
 
 const RAIZ = __dirname;
@@ -75,6 +80,17 @@ function carpetasVigiladas(): string[] {
   );
 }
 
+/** Especificadores de un fuente de `src/<rutaRelativa>` que llegan a `modules/paciente`. */
+function importsDePaciente(codigo: string, rutaRelativa: string): string[] {
+  const carpeta = posix.dirname(rutaRelativa.replace(/\\/g, '/'));
+  return especificadores(codigo).filter((m) => {
+    // Relativo: se resuelve contra la carpeta del archivo (dentro de src/).
+    // Absoluto por `baseUrl` (`src/modules/paciente/…`): se mira tal cual.
+    const destino = m.startsWith('.') ? posix.join(carpeta, m) : m;
+    return /(^|\/)modules\/paciente(\/|$)/.test(destino);
+  });
+}
+
 describe('ADR-02: dependencias de domain/ y application/', () => {
   const carpetas = carpetasVigiladas();
   const archivos = carpetas.flatMap(archivosTs);
@@ -91,6 +107,9 @@ describe('ADR-02: dependencias de domain/ y application/', () => {
         // US-10 (ADR-15 §9): módulo nuevo.
         'modules/soporte/domain',
         'modules/soporte/application',
+        // US-07.02 (ADR-14 E8): módulo nuevo.
+        'modules/riesgo/domain',
+        'modules/riesgo/application',
         'shared/domain',
         'shared/application',
       ]),
@@ -155,6 +174,87 @@ describe('ADR-02: dependencias de domain/ y application/', () => {
       // Assert
       expect(grepDelAdr.test(importReal)).toBe(false);
       expect(prohibidos(importReal)).toEqual(['@nestjs/common']);
+    });
+  });
+});
+
+describe('ADR-14 decisión 7: riesgo no importa paciente (US-07.02)', () => {
+  const carpetaRiesgo = join(RAIZ, 'modules', 'riesgo');
+  const archivos = archivosTs(carpetaRiesgo);
+
+  it('debería revisar todo el módulo riesgo (el check no es vacío)', () => {
+    // Assert — todas las capas, también los specs
+    const capas = new Set(
+      archivos.map(
+        (a) => relative(carpetaRiesgo, dirname(a)).split(/[\\/]/)[0],
+      ),
+    );
+    expect([...capas]).toEqual(
+      expect.arrayContaining([
+        'domain',
+        'application',
+        'infrastructure',
+        'presentation',
+        '',
+      ]),
+    );
+    expect(archivos.length).toBeGreaterThan(20);
+  });
+
+  it('ningún archivo de src/modules/riesgo/ importa de modules/paciente', () => {
+    // Act
+    const violaciones: Violacion[] = archivos.flatMap((archivo) => {
+      const ruta = relative(RAIZ, archivo).replace(/\\/g, '/');
+      return importsDePaciente(readFileSync(archivo, 'utf8'), ruta).map(
+        (importa) => ({ archivo: ruta, importa }),
+      );
+    });
+
+    // Assert
+    expect(violaciones).toEqual([]);
+  });
+
+  describe('el detector', () => {
+    it.each([
+      [
+        'modules/riesgo/domain/x.ts',
+        "import { Paciente } from '../../paciente/domain/paciente.entity';",
+      ],
+      [
+        'modules/riesgo/riesgo.module.ts',
+        "import { PacienteModule } from '../paciente/paciente.module';",
+      ],
+      [
+        'modules/riesgo/infrastructure/persistence/x.ts',
+        "import type { PacienteOrmEntity } from '../../../paciente/infrastructure/persistence/paciente.orm-entity';",
+      ],
+      [
+        'modules/riesgo/application/x.ts',
+        "import { Rut } from 'src/modules/paciente/domain/rut';",
+      ],
+      [
+        'modules/riesgo/application/x.ts',
+        "const m = await import('../../paciente');",
+      ],
+    ])('debería marcar en %s: %s', (ruta, codigo) => {
+      expect(importsDePaciente(codigo, ruta)).toHaveLength(1);
+    });
+
+    it('no debería marcar comentarios, otros módulos ni nombres parecidos', () => {
+      // Arrange
+      const codigo = [
+        "// import { Paciente } from '../../paciente/domain/paciente.entity';",
+        "import { EstadoCita } from '../../cita/domain/cita.entity';",
+        "import { X } from '../../portal-paciente/domain/x';",
+        "import { Y } from './paciente-sin-datos';",
+        "import { Z } from '../domain/pacientes';",
+        'const texto = "from \'../../paciente/x\'";',
+      ].join('\n');
+
+      // Assert
+      expect(
+        importsDePaciente(codigo, 'modules/riesgo/application/x.ts'),
+      ).toEqual([]);
     });
   });
 });

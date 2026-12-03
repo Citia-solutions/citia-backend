@@ -17,15 +17,17 @@ import {
 } from '../domain/cita.entity';
 import { UltimoCambio } from '../domain/cambio-cita.repository';
 import { EnlaceCita } from '../domain/enlace-cita.entity';
+import { PlazoCorreccionVencidoError } from '../domain/exceptions/plazo-correccion-vencido.error';
 import { TransicionEstadoInvalidaError } from '../domain/exceptions/transicion-estado-invalida.error';
 import { AvisosCitaDto } from '../presentation/dto/avisos-cita.dto';
 import { CitaDashboardDto } from '../presentation/dto/cita-dashboard.dto';
 import { CitaDetalleDto } from '../presentation/dto/cita-detalle.dto';
 import { CitaResponseDto } from '../presentation/dto/cita-response.dto';
+import { CambioCitaDto } from '../presentation/dto/cambio-cita.dto';
 import { CrearCitaDto } from '../presentation/dto/crear-cita.dto';
 import { PacientesService } from '../../paciente/application/pacientes.service';
 import { CanalAceptacion } from '../../paciente/domain/aceptacion-terminos.entity';
-import { CitasService, MAX_DIAS_RANGO } from './citas.service';
+import { CitasService, MAX_DIAS_RANGO, TOPE_SIN_CERRAR } from './citas.service';
 import { CitaNoEncontradaError } from './cita-no-encontrada.error';
 import { DatosPacienteRequeridosError } from './datos-paciente-requeridos.error';
 import { EnlaceCitaNoValidoError } from './enlace-cita-no-valido.error';
@@ -41,11 +43,13 @@ describe('CitasService', () => {
     buscarPorIds: jest.Mock;
     buscarDelDiaPorProfesional: jest.Mock;
     buscarPorProfesionalEnRango: jest.Mock;
+    buscarSinCerrar: jest.Mock;
   };
   let mockCambioCitaRepository: {
     registrar: jest.Mock;
     historialDeCita: jest.Mock;
     ultimosCambiosPorTipo: jest.Mock;
+    primerCierre: jest.Mock;
   };
   // Tipado con la firma del puerto (ADR-12 §2): `publicar(evento, tx)`.
   let mockEventos: {
@@ -83,11 +87,13 @@ describe('CitasService', () => {
       buscarPorIds: jest.fn().mockResolvedValue([]),
       buscarDelDiaPorProfesional: jest.fn(),
       buscarPorProfesionalEnRango: jest.fn().mockResolvedValue([]),
+      buscarSinCerrar: jest.fn().mockResolvedValue([]),
     };
     mockCambioCitaRepository = {
       registrar: jest.fn().mockResolvedValue(undefined),
       historialDeCita: jest.fn().mockResolvedValue([]),
       ultimosCambiosPorTipo: jest.fn().mockResolvedValue({}),
+      primerCierre: jest.fn().mockResolvedValue(null),
     };
     mockEventos = {
       publicar: jest
@@ -967,6 +973,8 @@ describe('CitasService', () => {
         // Fase 3 (G3), aditivo: la bitácora del doble está vacía.
         confirmadaPor: null,
         canceladaPor: null,
+        // US-08: confirmada, sin cierre que corregir.
+        corregibleHasta: null,
       });
     });
 
@@ -2904,6 +2912,427 @@ describe('CitasService', () => {
         // Assert
         expect(json).toContain('"confirmadaPor":"paciente"');
         expect(json).toContain('"canceladaPor":null');
+      });
+    });
+
+    describe('US-08: corrección de un cierre, voucher, historial y citas sin cerrar', () => {
+      // Primer cierre una hora después del inicio; el reloj, dentro del plazo.
+      const CERRADA_EN = new Date(INICIO.getTime() + 3_600_000);
+      const LIMITE = new Date(CERRADA_EN.getTime() + 7 * 24 * 3_600_000);
+      const primerEvento = (): EventoDominio => llamadasPublicar()[0][0];
+
+      const conCierre = (estadoAnterior: EstadoCita): void => {
+        mockCambioCitaRepository.primerCierre.mockResolvedValue({
+          ocurridoEn: CERRADA_EN,
+          estadoAnterior,
+        });
+      };
+
+      beforeEach(() => {
+        reloj = new Date(CERRADA_EN.getTime() + 60_000);
+      });
+
+      describe('corregirCierre', () => {
+        it('ghosting del job G1 → asistio: carga con bloqueo, lee el primer cierre en el MISMO tx y deja la fila de la corrección', async () => {
+          // Arrange
+          mockCitaRepository.buscarPorIdParaActualizar.mockResolvedValue(
+            citaDe(EstadoCita.GHOSTING),
+          );
+          conCierre(EstadoCita.PENDIENTE);
+
+          // Act
+          const result = await conReloj.corregirCierre(
+            CITA_ID,
+            { desenlace: 'asistio', motivo: 'Sí vino, me equivoqué' },
+            usuarioAutenticado,
+          );
+
+          // Assert — carga bloqueada y lectura del cierre en el tx de la mutación
+          expect(
+            mockCitaRepository.buscarPorIdParaActualizar,
+          ).toHaveBeenCalledWith(CITA_ID, 'tenant-1', 'tx');
+          expect(mockCambioCitaRepository.primerCierre).toHaveBeenCalledWith(
+            CITA_ID,
+            'tenant-1',
+            'tx',
+          );
+          expect(result.estado).toBe(EstadoCita.ASISTIO);
+          expect(result.avisos).toBeUndefined();
+          // Bitácora: tipo del destino, estado anterior terminal, profesional, motivo
+          const cambio = primerCambio();
+          expect(cambio).toMatchObject({
+            tipo: TipoCambio.ASISTIO,
+            estadoAnterior: EstadoCita.GHOSTING,
+            estadoNuevo: EstadoCita.ASISTIO,
+            actorTipo: ActorCambio.PROFESIONAL,
+            actorId: usuarioAutenticado.userId,
+            motivo: 'Sí vino, me equivoqué',
+            pedidoPor: null,
+          });
+          expect(mockCambioCitaRepository.registrar).toHaveBeenCalledWith(
+            expect.anything(),
+            'tx',
+          );
+          // Hecho de siempre (ningún tipo nuevo), en el mismo tx
+          expect(mockEventos.publicar).toHaveBeenCalledTimes(1);
+          expect(primerEvento().nombre).toBe('CitaAsistida');
+          expect(primerEvento().payload).toMatchObject({
+            estado: EstadoCita.ASISTIO,
+            actor: { tipo: 'profesional', id: usuarioAutenticado.userId },
+          });
+          expect(llamadasPublicar()[0][1]).toBe('tx');
+          expect(mockTx.run).toHaveBeenCalledTimes(1);
+        });
+
+        it.each<[EstadoCita, EstadoCita, TipoCambio]>([
+          [EstadoCita.CONFIRMADA, EstadoCita.NO_ASISTIO, TipoCambio.NO_ASISTIO],
+          [EstadoCita.PENDIENTE, EstadoCita.GHOSTING, TipoCambio.GHOSTING],
+        ])(
+          'asistio → "No asistió" con primer cierre desde %s → %s y CitaNoAsistida',
+          async (estadoAnterior, destino, tipo) => {
+            // Arrange
+            mockCitaRepository.buscarPorIdParaActualizar.mockResolvedValue(
+              citaDe(EstadoCita.ASISTIO),
+            );
+            conCierre(estadoAnterior);
+
+            // Act
+            const result = await conReloj.corregirCierre(
+              CITA_ID,
+              { desenlace: 'no_asistio' },
+              usuarioAutenticado,
+            );
+
+            // Assert
+            expect(result.estado).toBe(destino);
+            expect(primerCambio()).toMatchObject({
+              tipo,
+              estadoAnterior: EstadoCita.ASISTIO,
+              estadoNuevo: destino,
+              motivo: null,
+            });
+            expect(primerEvento().nombre).toBe('CitaNoAsistida');
+            expect(primerEvento().payload).toMatchObject({ estado: destino });
+          },
+        );
+
+        it('a los 7 días exactos del primer cierre → PlazoCorreccionVencidoError sin escribir nada', async () => {
+          // Arrange
+          reloj = LIMITE;
+          mockCitaRepository.buscarPorIdParaActualizar.mockResolvedValue(
+            citaDe(EstadoCita.NO_ASISTIO),
+          );
+          conCierre(EstadoCita.CONFIRMADA);
+
+          // Act & Assert
+          await expect(
+            conReloj.corregirCierre(
+              CITA_ID,
+              { desenlace: 'asistio' },
+              usuarioAutenticado,
+            ),
+          ).rejects.toBeInstanceOf(PlazoCorreccionVencidoError);
+          expect(mockCitaRepository.guardar).not.toHaveBeenCalled();
+          expect(mockCambioCitaRepository.registrar).not.toHaveBeenCalled();
+          expect(mockEventos.publicar).not.toHaveBeenCalled();
+        });
+
+        it.each<[string, EstadoCita, boolean]>([
+          ['una cancelada', EstadoCita.CANCELADA, true],
+          ['una pendiente', EstadoCita.PENDIENTE, true],
+          [
+            'un cierre sin primer cierre en la bitácora',
+            EstadoCita.GHOSTING,
+            false,
+          ],
+        ])(
+          '%s → TransicionEstadoInvalidaError sin escribir nada',
+          async (_caso, estado, hayCierre) => {
+            // Arrange
+            mockCitaRepository.buscarPorIdParaActualizar.mockResolvedValue(
+              citaDe(estado),
+            );
+            if (hayCierre) conCierre(EstadoCita.CONFIRMADA);
+
+            // Act & Assert
+            await expect(
+              conReloj.corregirCierre(
+                CITA_ID,
+                { desenlace: 'asistio' },
+                usuarioAutenticado,
+              ),
+            ).rejects.toBeInstanceOf(TransicionEstadoInvalidaError);
+            expect(mockCitaRepository.guardar).not.toHaveBeenCalled();
+            expect(mockCambioCitaRepository.registrar).not.toHaveBeenCalled();
+            expect(mockEventos.publicar).not.toHaveBeenCalled();
+          },
+        );
+
+        it('cita inexistente u otro tenant → CitaNoEncontradaError, sin leer la bitácora', async () => {
+          // Arrange
+          mockCitaRepository.buscarPorIdParaActualizar.mockResolvedValue(null);
+
+          // Act & Assert
+          await expect(
+            conReloj.corregirCierre(
+              CITA_ID,
+              { desenlace: 'asistio' },
+              usuarioAutenticado,
+            ),
+          ).rejects.toBeInstanceOf(CitaNoEncontradaError);
+          expect(mockCambioCitaRepository.primerCierre).not.toHaveBeenCalled();
+        });
+      });
+
+      describe('detalle: corregibleHasta y corregirCierre', () => {
+        const paciente = {
+          id: 'paciente-1',
+          rut: null,
+          nombre: 'Ana',
+          telefono: '+56 9 1111 1111',
+          correo: null,
+          consentimiento: true,
+          tenantId: 'tenant-1',
+        };
+
+        const detalleDe = (estado: EstadoCita): Promise<CitaDetalleDto> => {
+          mockCitaRepository.buscarPorId.mockResolvedValue(citaDe(estado));
+          mockPacienteRepository.buscarPorId.mockResolvedValue(paciente);
+          return conReloj.detalle(CITA_ID, usuarioAutenticado);
+        };
+
+        it.each([
+          EstadoCita.ASISTIO,
+          EstadoCita.NO_ASISTIO,
+          EstadoCita.GHOSTING,
+        ])(
+          'en %s dentro del plazo: corregibleHasta = primer cierre + 7 días y la acción corregirCierre',
+          async (estado) => {
+            // Arrange
+            conCierre(EstadoCita.CONFIRMADA);
+
+            // Act
+            const result = await detalleDe(estado);
+
+            // Assert — lectura sin bloqueo, con el tenant del token
+            expect(mockCambioCitaRepository.primerCierre).toHaveBeenCalledWith(
+              CITA_ID,
+              'tenant-1',
+            );
+            expect(result.corregibleHasta).toEqual(LIMITE);
+            expect(result.accionesPermitidas).toEqual(['corregirCierre']);
+          },
+        );
+
+        it('vencido el plazo: corregibleHasta sigue viniendo, sin la acción', async () => {
+          // Arrange
+          reloj = LIMITE;
+          conCierre(EstadoCita.PENDIENTE);
+
+          // Act
+          const result = await detalleDe(EstadoCita.GHOSTING);
+
+          // Assert
+          expect(result.corregibleHasta).toEqual(LIMITE);
+          expect(result.accionesPermitidas).toEqual([]);
+        });
+
+        it('cerrada sin primer cierre en la bitácora → corregibleHasta null y sin la acción', async () => {
+          // Act — el doble devuelve null por defecto
+          const result = await detalleDe(EstadoCita.ASISTIO);
+
+          // Assert
+          expect(result.corregibleHasta).toBeNull();
+          expect(result.accionesPermitidas).toEqual([]);
+        });
+
+        it.each([
+          EstadoCita.PENDIENTE,
+          EstadoCita.CONFIRMADA,
+          EstadoCita.CANCELADA,
+        ])(
+          'en %s no lee el primer cierre y corregibleHasta es null',
+          async (estado) => {
+            // Act
+            const result = await detalleDe(estado);
+
+            // Assert
+            expect(
+              mockCambioCitaRepository.primerCierre,
+            ).not.toHaveBeenCalled();
+            expect(result.corregibleHasta).toBeNull();
+            expect(result.accionesPermitidas).not.toContain('corregirCierre');
+          },
+        );
+      });
+
+      describe('historial → CambioCitaDto', () => {
+        const cambio = (
+          props: Partial<Parameters<typeof CambioCita.registrar>[0]>,
+          id: string,
+        ): CambioCita => {
+          const c = CambioCita.registrar({
+            citaId: CITA_ID,
+            tenantId: 'tenant-1',
+            tipo: TipoCambio.CREADA,
+            actorTipo: ActorCambio.PROFESIONAL,
+            actorId: 'usuario-secreto',
+            ...props,
+          });
+          c.id = id;
+          c.ocurridoEn = new Date('2026-10-20T14:00:00Z');
+          return c;
+        };
+
+        it('verifica la cita en el tenant del token y mapea sin tenantId, actorId ni citaId, con correccion', async () => {
+          // Arrange
+          mockCitaRepository.buscarPorId.mockResolvedValue(
+            citaDe(EstadoCita.ASISTIO),
+          );
+          mockCambioCitaRepository.historialDeCita.mockResolvedValue([
+            cambio(
+              {
+                tipo: TipoCambio.GHOSTING,
+                estadoAnterior: EstadoCita.PENDIENTE,
+                estadoNuevo: EstadoCita.GHOSTING,
+                actorTipo: ActorCambio.SISTEMA,
+                actorId: null,
+              },
+              'c-1',
+            ),
+            cambio(
+              {
+                tipo: TipoCambio.ASISTIO,
+                estadoAnterior: EstadoCita.GHOSTING,
+                estadoNuevo: EstadoCita.ASISTIO,
+                motivo: 'Sí vino',
+              },
+              'c-2',
+            ),
+          ]);
+
+          // Act
+          const result = await conReloj.historial(CITA_ID, usuarioAutenticado);
+
+          // Assert
+          expect(mockCitaRepository.buscarPorId).toHaveBeenCalledWith(
+            CITA_ID,
+            'tenant-1',
+            undefined,
+          );
+          expect(result).toHaveLength(2);
+          for (const dto of result) {
+            expect(dto).toBeInstanceOf(CambioCitaDto);
+            expect(dto).not.toHaveProperty('tenantId');
+            expect(dto).not.toHaveProperty('actorId');
+            expect(dto).not.toHaveProperty('citaId');
+          }
+          expect(result[0]).toEqual({
+            id: 'c-1',
+            tipo: TipoCambio.GHOSTING,
+            estadoAnterior: EstadoCita.PENDIENTE,
+            estadoNuevo: EstadoCita.GHOSTING,
+            inicioAnterior: null,
+            inicioNuevo: null,
+            motivo: null,
+            actorTipo: ActorCambio.SISTEMA,
+            pedidoPor: null,
+            correccion: false,
+            ocurridoEn: new Date('2026-10-20T14:00:00Z'),
+          });
+          expect(result[1]).toMatchObject({
+            id: 'c-2',
+            tipo: TipoCambio.ASISTIO,
+            estadoAnterior: EstadoCita.GHOSTING,
+            actorTipo: ActorCambio.PROFESIONAL,
+            motivo: 'Sí vino',
+            correccion: true,
+          });
+          expect(JSON.stringify(result)).not.toContain('usuario-secreto');
+        });
+
+        it.each<[EstadoCita | null, boolean]>([
+          [null, false],
+          [EstadoCita.PENDIENTE, false],
+          [EstadoCita.CONFIRMADA, false],
+          [EstadoCita.CANCELADA, false],
+          [EstadoCita.ASISTIO, true],
+          [EstadoCita.NO_ASISTIO, true],
+          [EstadoCita.GHOSTING, true],
+        ])(
+          'estadoAnterior %s → correccion %s',
+          async (estadoAnterior, esperado) => {
+            // Arrange
+            mockCitaRepository.buscarPorId.mockResolvedValue(
+              citaDe(EstadoCita.ASISTIO),
+            );
+            mockCambioCitaRepository.historialDeCita.mockResolvedValue([
+              cambio({ tipo: TipoCambio.ASISTIO, estadoAnterior }, 'c-1'),
+            ]);
+
+            // Act
+            const [dto] = await conReloj.historial(CITA_ID, usuarioAutenticado);
+
+            // Assert
+            expect(dto.correccion).toBe(esperado);
+          },
+        );
+
+        it('cita de otro tenant → CitaNoEncontradaError sin leer la bitácora', async () => {
+          // Arrange
+          mockCitaRepository.buscarPorId.mockResolvedValue(null);
+
+          // Act & Assert
+          await expect(
+            conReloj.historial(CITA_ID, usuarioAutenticado),
+          ).rejects.toBeInstanceOf(CitaNoEncontradaError);
+          expect(
+            mockCambioCitaRepository.historialDeCita,
+          ).not.toHaveBeenCalled();
+        });
+      });
+
+      describe('sinCerrar', () => {
+        it('pasa usuario y tenant del token, el reloj del servicio y el tope 100; responde la forma de la agenda', async () => {
+          // Arrange
+          mockCitaRepository.buscarSinCerrar.mockResolvedValue([
+            citaDe(EstadoCita.PENDIENTE, usuarioAutenticado.userId),
+          ]);
+          mockPacienteRepository.buscarPorIds.mockResolvedValue([
+            { id: 'paciente-1', nombre: 'Ana', tenantId: 'tenant-1' },
+          ]);
+
+          // Act
+          const result = await conReloj.sinCerrar(usuarioAutenticado);
+
+          // Assert
+          expect(TOPE_SIN_CERRAR).toBe(100);
+          expect(mockCitaRepository.buscarSinCerrar).toHaveBeenCalledWith(
+            usuarioAutenticado.userId,
+            usuarioAutenticado.tenantId,
+            reloj,
+            100,
+          );
+          expect(result).toHaveLength(1);
+          expect(result[0]).toBeInstanceOf(CitaDashboardDto);
+          expect(result[0]).toMatchObject({
+            id: CITA_ID,
+            pacienteNombre: 'Ana',
+            estado: EstadoCita.PENDIENTE,
+            // 13:00Z = 10:00 en Santiago (UTC-3 en octubre)
+            fecha: '2026-10-20',
+            hora: '10:00',
+          });
+        });
+
+        it('sin citas → [] sin buscar pacientes', async () => {
+          // Act
+          const result = await conReloj.sinCerrar(usuarioAutenticado);
+
+          // Assert
+          expect(result).toEqual([]);
+          expect(mockPacienteRepository.buscarPorIds).not.toHaveBeenCalled();
+        });
       });
     });
   });

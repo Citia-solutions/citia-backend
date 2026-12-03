@@ -4,7 +4,8 @@
 > [ROADMAP § Fase 7](../ROADMAP.md#fase-7--us-10-perfil-suscripción-y-soporte).
 >
 > *Antes (hasta el 2026-10-31):* compartía guía con la Fase 6 y US-09 en `fases-6-7-us09-sin-diseno.md` (hoy
-> [`fases-6-us09-sin-diseno.md`](fases-6-us09-sin-diseno.md)), porque no tenía diseño.
+> `fases-6-us09-sin-diseno.md`, que desde el 2026-12-02 es [`us09-sin-definir.md`](us09-sin-definir.md)), porque no
+> tenía diseño.
 
 | | |
 |---|---|

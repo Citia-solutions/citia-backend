@@ -6,7 +6,8 @@ del paciente** a su cita (US-04). Diseño: [ADR-04](../../../context/Decisions/A
 (solapamientos), [ADR-12](../../../context/Decisions/ADR-12.md) (outbox) y [ADR-10](../../../context/Decisions/ADR-10.md)
 (enlace y respuesta del paciente) y [ADR-14](../../../context/Decisions/ADR-14.md) §9–§10 (registro de hechos:
 marcas desde `pendiente`, quién lo pidió, origen, primera apertura y job G1). Planes: `context/US/04-respuesta-paciente.md`
-(Fase 3) y `context/US/07.01-registro-hechos.md` (US-07.01, el vigente).
+(Fase 3), `context/US/07.01-registro-hechos.md` (US-07.01) y `context/US/08-ficha-paciente.md` (US-08: ficha
+del paciente, corrección de un cierre y citas sin cerrar; ADR-14 E9–E10).
 
 ## Estructura
 
@@ -21,13 +22,18 @@ src/modules/cita/
 │   ├── *.repository.ts                      ← puertos (Cita, CambioCita, EnlaceCita)
 │   ├── candidatas-ghosting.ts               ← puerto CandidatasGhosting del job G1 (US-07.01): reclamarSiguiente / contar
 │   ├── cierre-ghosting.ts                   ← CORTE_GHOSTING (2026-10-17T03:22Z) + limiteCierreGhosting(ahora, tz) (puro)
+│   ├── primer-cierre.ts                     ← PrimerCierre { ocurridoEn, estadoAnterior } + TIPOS_CIERRE (US-08)
+│   ├── correccion-cierre.ts                 ← PLAZO_CORRECCION_CIERRE_MS (7 × 24 h), Desenlace, corregibleHasta (puro, US-08)
+│   ├── lector-historial-paciente.ts         ← puerto de solo lectura de la ficha: contadores + citas paginadas (US-08)
 │   └── exceptions/
 │       ├── transicion-estado-invalida.error.ts   ← → 409
-│       └── cita-aun-no-comienza.error.ts         ← marca antes de la hora de inicio → 409 (US-07.01)
+│       ├── cita-aun-no-comienza.error.ts         ← marca antes de la hora de inicio → 409 (US-07.01)
+│       └── plazo-correccion-vencido.error.ts     ← corrección pasados 7 días → 409, mensaje fijo (US-08)
 ├── application/
 │   ├── citas.service.ts                     ← casos de uso; UN esqueleto de mutación (ver Reglas)
 │   ├── enlaces-cita.service.ts              ← asegurarActivo / resolver / invalidar / registrarPrimeraApertura
 │   ├── cierre-ghosting.service.ts           ← caso de uso del job G1 (simulado / activo, un tx por cita)
+│   ├── ficha-paciente.service.ts            ← ficha del paciente (US-08): contacto, contadores, historial de a 20
 │   ├── cita-no-encontrada.error.ts          ← → 404 (inexistente u otro tenant, sin distinguir)
 │   ├── enlace-cita-no-valido.error.ts       ← → 404 del portal ("Enlace no válido o vencido")
 │   ├── datos-paciente-requeridos.error.ts / rango-fechas-invalido.error.ts   ← → 400
@@ -42,6 +48,7 @@ src/modules/cita/
 ├── integration/                             ← contra Postgres (npm run test:integration)
 ├── presentation/
 │   ├── citas.controller.ts                  ← `citas` (JwtAuthGuard), traducción única de errores
+│   ├── ficha-paciente.controller.ts         ← `pacientes` (JwtAuthGuard): SOLO los GET de la ficha (US-08)
 │   └── dto/
 ├── cita.module.ts                           ← exporta CitasService, EnlacesCitaService, DerivadorTokenEnlace,
 │                                               CierreGhostingService
@@ -55,16 +62,30 @@ src/modules/cita/
 | POST | `/citas` | 201 / 400 | `CitaResponseDto` con `avisos`. Con `paciente` (US-11): `paciente.consentimiento` tiene que ser `true` y `paciente.terminosVersion`, del catálogo; registra la aceptación de canal `profesional` |
 | GET | `/citas?desde&hasta` | 200 / 400 | `CitaDashboardDto[]` (máx. 42 días) |
 | GET | `/citas/hoy` | 200 | `CitaDashboardDto[]` |
-| GET | `/citas/:id` | 200 / 400 / 404 | `CitaDetalleDto` (voucher) + `confirmadaPor` / `canceladaPor` (Fase 3) |
+| GET | `/citas/sin-cerrar` | 200 | `CitaDashboardDto[]`: `pendiente`/`confirmada` con `inicio ≤ ahora` del profesional del token, `inicio` desc, tope 100 (US-08). Declarada ANTES de `:id` |
+| GET | `/citas/:id` | 200 / 400 / 404 | `CitaDetalleDto` (voucher) + `confirmadaPor` / `canceladaPor` (Fase 3) + `corregibleHasta` (US-08) |
 | PATCH | `/citas/:id/confirmar` | 200 / 404 / 409 | `CitaResponseDto` sin `avisos` |
 | PATCH | `/citas/:id/cancelar` | 200 / 400 / 404 / 409 | cuerpo `{ motivo?, pedidoPor? }`; `CitaResponseDto` sin `avisos` |
 | PATCH | `/citas/:id/asistencia` · `/inasistencia` | 200 / 404 / 409 | `CitaResponseDto` sin `avisos`; 409 también antes de la hora de inicio (US-07.01) |
 | PATCH | `/citas/:id/reagendar` | 200 / 400 / 404 / 409 | cuerpo `{ inicio, motivo?, pedidoPor? }`; `CitaResponseDto` con `avisos` |
 | PATCH | `/citas/:id` (editar) | 200 / 404 / 409 | `CitaResponseDto` con `avisos` |
-| GET | `/citas/:id/historial` | 200 / 404 | `CambioCita[]`; cada cambio trae `pedidoPor: 'paciente' \| 'profesional' \| null` (US-07.01) |
+| PATCH | `/citas/:id/corregir-cierre` | 200 / 400 / 404 / 409 | cuerpo `{ desenlace: 'asistio' \| 'no_asistio', motivo? }`; `CitaResponseDto` sin `avisos` (US-08, ver abajo) |
+| GET | `/citas/:id/historial` | 200 / 400 / 404 | `CambioCitaDto[]` (US-08): **sin** `tenantId`, `actorId` ni `citaId`; con `pedidoPor` (US-07.01) y `correccion: boolean`. Orden `ocurrido_en, id` |
 | POST | `/citas/:id/enlace/invalidar` | **204** / 400 / 404 | sin cuerpo; 204 también sin enlace activo |
 
 `GET /citas/:citaId/recordatorios` NO vive aquí: es del módulo `recordatorio`.
+
+**Ficha del paciente (US-08, F1): rutas `pacientes/*` que viven AQUÍ** (`FichaPacienteController`):
+
+| Método | Ruta | Status | Respuesta / notas |
+|--------|------|--------|-------------------|
+| GET | `/pacientes/:id` | 200 / 400 / 404 | `FichaPacienteDto` `{ id, nombre, rut (formateado), telefono, correo, contadores: { desde, cambiosPedidosPorPaciente, noConfirmoNiLlego } }`. Sin `consentimiento` ni `tenantId` |
+| GET | `/pacientes/:id/citas?pagina` | 200 / 400 / 404 | `CitasDePacienteDto` `{ citas: CitaDePacienteDto[], pagina, porPagina: 20, total }`; `pagina` entero 1..10.000 (ausente = 1); fuera de rango → `citas: []` con el `total` |
+
+`POST /pacientes` y `PATCH /pacientes/:id` siguen en el módulo `paciente` (`PacientesController`): mismo prefijo,
+métodos distintos, sin choque. La ficha vive en `cita` porque los contadores y el historial son de tablas de `cita`
+y `paciente` no importa módulos de negocio. Aislamiento por clínica (P6): paciente inexistente o de otra clínica →
+el mismo 404. Los contadores no entran a ningún cálculo (ADR-14 E10).
 
 ### Alta manual y los términos del paciente (US-11, ADR-16 §7)
 
@@ -103,6 +124,27 @@ src/modules/cita/
   Terminales: `[]`. El portal la llama con su `ahora` (no cambia su comportamiento).
 - No hay ruta `ghosting`: la produce `…/inasistencia` sobre una `pendiente` o el job G1 (`marcarGhosting`).
 
+### Corrección de un cierre (US-08, DT-48; ADR-14 E9)
+
+- **La única salida de un terminal**: `Cita.corregirCierre(desenlace, ahora, primerCierre)`, solo entre `asistio`,
+  `no_asistio` y `ghosting`. Una `cancelada` nunca. Destino: `asistio` → `asistio`; `no_asistio` → `no_asistio` si
+  el **primer** cierre fue desde `confirmada`, si no `ghosting`.
+- **Plazo**: `ahora < primerCierre.ocurridoEn + 7 × 24 h` (`PLAZO_CORRECCION_CIERRE_MS`, `corregibleHasta`). A los 7
+  días exactos ya no. Corregir no alarga el plazo. `PrimerCierre` lo lee `CambioCitaRepository.primerCierre`
+  (orden `ocurrido_en, id`).
+- **Errores (en este orden)**: estado sin desenlace → `TransicionEstadoInvalidaError` (409); sin primer cierre → 409;
+  plazo vencido → `PlazoCorreccionVencidoError` (409, *"El cierre ya no se puede corregir: pasaron 7 días"*); el mismo
+  desenlace que el actual → 409.
+- **Servicio**: el esqueleto de siempre (`mutarComoProfesional` → `aplicar`). La `OperacionCita` recibe el `tx` y
+  puede ser asíncrona: la corrección lee `primerCierre` DENTRO del tx, con la cita ya bloqueada.
+- **Bitácora**: fila nueva con el tipo del destino, `estado_anterior` = el terminal previo, actor `profesional` y el
+  motivo; la fila original no se toca. **Hecho**: ninguno nuevo; `CitaAsistida` o `CitaNoAsistida` según el
+  desenlace (como H8).
+- **Voucher**: `accionesPermitidas(ahora, cierre?)` suma `corregirCierre` (al final de la lista) solo con primer
+  cierre y dentro del plazo; sin `cierre` (el portal) nada cambia. `detalle` lee `primerCierre` (sin bloqueo) solo en
+  `asistio | no_asistio | ghosting`; `corregibleHasta` viene aunque haya vencido, y es `null` sin primer cierre.
+- **Historial**: `correccion = estadoAnterior ∈ {asistio, no_asistio, ghosting}`.
+
 ### Quién lo pidió (`pedidoPor`, US-07.01 H3)
 
 - `cancelar` y `reagendar` aceptan `pedidoPor?: 'paciente' | 'profesional'` (`@IsOptional() @IsEnum`,
@@ -137,7 +179,8 @@ confirmación es POSTERIOR al último `reagendada` (H9, US-07.01: una `pendiente
   con SQL `recordatorios` y `solicitudes_cita` (ver "Esquema de US-07.01"), sin imports de TypeScript.
 - **Tenant y usuario del token, nunca del body.** El paciente nunca manda ids: todo es
   `token → enlace → cita → tenant`.
-- **Un solo esqueleto de mutación** (`CitasService.aplicar`): operación de dominio → `guardar` →
+- **Un solo esqueleto de mutación** (`CitasService.aplicar`): operación de dominio (recibe el `tx`; puede
+  leer dentro de él, US-08) → `guardar` →
   `registrarCambio` → `publicar`, todo en el `tx`. Lo usan el profesional (`mutar` = carga con
   bloqueo + `aplicar`), el paciente (`confirmarComoPaciente` / `cancelarComoPaciente`, que reciben
   la cita YA bloqueada) y el job G1 (`cerrarPorGhostingEnTx`, `ACTOR_SISTEMA`, con la cita YA
@@ -248,6 +291,25 @@ Migraciones `1750000015000` a `1750000018000`, aditivas y con `down`. Plan:
 - **Logs solo con ids, conteos y fechas**; nunca datos del paciente. `ejecutarCierre()` es público
   (pruebas y prueba manual).
 
+## Quién lee mis tablas (ADR-17, regla 6)
+
+Otros módulos leen tablas de `cita` con su propio SQL, **solo lectura**, sin importar `CitaModule`. Están en el
+inventario de `src/lectores-sql.spec.ts` ([ADR-17](../../../context/Decisions/ADR-17.md), propuesto). Cambiar una
+columna o un valor de abajo obliga a revisar ese lector y su prueba de integración.
+
+| Lector | Módulo | Tablas de `cita` y lo que usa |
+|---|---|---|
+| `recordatorio/infrastructure/persistence/sql-lector-citas.ts` | `recordatorio` (ADR-13 §1) | `citas`: `id`, `tenant_id`, `usuario_id`, `paciente_id`, `inicio`, `estado`, para planificar y reconciliar recordatorios (además lee `pacientes`, `usuarios` y `tenants`, que no son de `cita`) |
+| `riesgo/infrastructure/persistence/sql-lector-senales.ts` | `riesgo` (US-07.02) | `citas`: `id`, `tenant_id`, `usuario_id`, `inicio`, `estado` (`pendiente`/`confirmada` por `::text`), `creado_en` · `cambios_cita`: `cita_id`, `tenant_id`, `tipo` (`creada`, `reagendada`), `pedido_por` (`paciente`), `ocurrido_en`, `id` · `enlaces_cita`: `cita_id`, `tenant_id`, `primera_apertura_en`. Prueba: `riesgo/integration/lector-senales.integration.spec.ts` |
+
+- **Lo que lee `riesgo` depende del orden de la bitácora** (`max(ocurrido_en)` de `creada|reagendada` es la reserva):
+  `clock_timestamp()` (DT-47) es parte del contrato. Un tipo de cambio nuevo, renombrar `pedido_por` o cambiar el
+  significado de `primera_apertura_en` obliga a revisar `sql-lector-senales.ts` y las reglas de `riesgo/domain/reglas/`.
+- **Lo que `cita` lee de otros** (el otro sentido): `sql-candidatas-ghosting.ts` (job G1) lee `recordatorios` y
+  `solicitudes_cita` (ver "Esquema de US-07.01"). `sql-lector-historial-paciente.ts` (la ficha) solo lee tablas propias
+  y está en el inventario con cero tablas ajenas.
+- Un lector nuevo de estas tablas se declara en el inventario y en esta tabla.
+
 ## Tests
 
 - Unitarios junto a cada archivo. `application/` no importa `infrastructure/` (ni en los specs:
@@ -257,6 +319,8 @@ Migraciones `1750000015000` a `1750000018000`, aditivas y con `down`. Plan:
   la hora tiene las suyas (`cita.entity.spec.ts`, "guarda de la hora"). Las e2e con el reloj REAL que
   marcan asistencia sobre una cita futura mueven antes su `inicio` al pasado con SQL.
 - e2e sin BD: `test/citas-detalle.e2e-spec.ts` (voucher, invalidar), `test/citas-rango.e2e-spec.ts`.
+- Rutas de US-08 sin BD (pila HTTP con `ValidationPipe` y `ParseUUIDPipe`): `presentation/citas.controller.spec.ts`
+  (corregir-cierre, sin-cerrar antes de `:id`) y `presentation/ficha-paciente.controller.spec.ts`.
 - Con Postgres: `integration/*.integration.spec.ts`, `test/citas-dashboard.e2e-spec.ts`,
   `test/pacientes.e2e-spec.ts`. Las que listan entidades a mano deben incluir `EnlaceCitaOrmEntity`
   (lo registra `CitaModule`) y, si truncan `citas`, también `enlaces_cita` (FK).

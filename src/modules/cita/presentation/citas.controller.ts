@@ -28,12 +28,14 @@ import { DatosPacienteRequeridosError } from '../application/datos-paciente-requ
 import { RangoFechasInvalidoError } from '../application/rango-fechas-invalido.error';
 import { CitasService } from '../application/citas.service';
 import { EnlacesCitaService } from '../application/enlaces-cita.service';
-import { CambioCita } from '../domain/cambio-cita.entity';
 import { CitaAunNoComienzaError } from '../domain/exceptions/cita-aun-no-comienza.error';
+import { PlazoCorreccionVencidoError } from '../domain/exceptions/plazo-correccion-vencido.error';
 import { TransicionEstadoInvalidaError } from '../domain/exceptions/transicion-estado-invalida.error';
+import { CambioCitaDto } from './dto/cambio-cita.dto';
 import { CitaDashboardDto } from './dto/cita-dashboard.dto';
 import { CitaDetalleDto } from './dto/cita-detalle.dto';
 import { CitaResponseDto } from './dto/cita-response.dto';
+import { CorregirCierreDto } from './dto/corregir-cierre.dto';
 import { CrearCitaDto } from './dto/crear-cita.dto';
 import { EditarCitaDto } from './dto/editar-cita.dto';
 import { ListarCitasQueryDto } from './dto/listar-citas-query.dto';
@@ -81,10 +83,21 @@ export class CitasController {
     return this.citasService.citasDeHoy(user);
   }
 
+  // US-08 (F6): GET /api/citas/sin-cerrar -> citas ya empezadas que siguen
+  // `pendiente` o `confirmada`, del profesional del token, `inicio` desc,
+  // hasta 100. Declarada ANTES de `:id`, como `hoy`.
+  @Get('sin-cerrar')
+  async sinCerrar(
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<CitaDashboardDto[]> {
+    return this.citasService.sinCerrar(user);
+  }
+
   // US-02.08: GET /api/citas/:id -> detalle para el voucher (cita + paciente +
-  // acciones permitidas). Declarado DESPUES de `hoy` a proposito: si fuera
-  // antes, `hoy` se leeria como un :id (hoy lo frenaria el UUID pipe con un
-  // 400, pero no conviene depender de eso).
+  // acciones permitidas + `corregibleHasta`, US-08). Declarado DESPUES de
+  // `hoy` y `sin-cerrar` a proposito: si fuera antes, se leerian como un :id
+  // (hoy los frenaria el UUID pipe con un 400, pero no conviene depender de
+  // eso).
   @Get(':id')
   async detalle(
     @Param('id', ParseUUIDPipe) id: string,
@@ -138,6 +151,19 @@ export class CitasController {
     return this.ejecutar(() => this.citasService.marcarInasistencia(id, user));
   }
 
+  // US-08 (DT-48): corrige el desenlace de una cita cerrada (`asistio`,
+  // `no_asistio`, `ghosting`) dentro de 7 días desde su primer cierre. Cuerpo
+  // `{ desenlace: 'asistio' | 'no_asistio', motivo? }`. 409 si es cancelada,
+  // vigente, el mismo desenlace o ya vencido el plazo (mensaje fijo).
+  @Patch(':id/corregir-cierre')
+  async corregirCierre(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CorregirCierreDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<CitaResponseDto> {
+    return this.ejecutar(() => this.citasService.corregirCierre(id, dto, user));
+  }
+
   // No hay ruta `ghosting` (US-07.01, ADR-14 §9): `…/inasistencia` sobre una
   // `pendiente` la deja en `ghosting` (lo decide el dominio) y el job G1 cierra,
   // como sistema, las que nadie marcó (DT-11).
@@ -181,11 +207,13 @@ export class CitasController {
     await this.ejecutar(() => this.enlacesCita.invalidar(id, user));
   }
 
+  // Bitácora de la cita (US-08, F7): `CambioCitaDto[]`, sin `tenantId`,
+  // `actorId` ni `citaId`, con `correccion`.
   @Get(':id/historial')
   async historial(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthenticatedUser,
-  ): Promise<CambioCita[]> {
+  ): Promise<CambioCitaDto[]> {
     return this.ejecutar(() => this.citasService.historial(id, user));
   }
 
@@ -209,6 +237,11 @@ export class CitasController {
       // mensaje (US-07.01): la cita existe y la peticion esta bien formada,
       // pero en este momento no admite la operacion.
       if (error instanceof CitaAunNoComienzaError) {
+        throw new ConflictException(error.message);
+      }
+      // Corrección de un cierre fuera de los 7 días -> 409 con su mensaje
+      // fijo (US-08): lo muestra el voucher.
+      if (error instanceof PlazoCorreccionVencidoError) {
         throw new ConflictException(error.message);
       }
       // Paciente inexistente o de otro tenant -> 400 Bad Request.

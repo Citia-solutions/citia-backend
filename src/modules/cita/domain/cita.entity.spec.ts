@@ -8,8 +8,18 @@ import {
   OrigenCita,
   ReconstituirCitaProps,
 } from './cita.entity';
+import {
+  corregibleHasta,
+  Desenlace,
+  PLAZO_CORRECCION_CIERRE_MS,
+} from './correccion-cierre';
 import { CitaAunNoComienzaError } from './exceptions/cita-aun-no-comienza.error';
+import {
+  MENSAJE_PLAZO_CORRECCION_VENCIDO,
+  PlazoCorreccionVencidoError,
+} from './exceptions/plazo-correccion-vencido.error';
 import { TransicionEstadoInvalidaError } from './exceptions/transicion-estado-invalida.error';
+import { PrimerCierre } from './primer-cierre';
 
 /**
  * Reloj posterior a TODAS las citas de este archivo: las pruebas de estado no
@@ -606,6 +616,9 @@ describe('Cita.accionesPermitidas(ahora) (US-02.08, US-07.01)', () => {
     asistencia: (c) => c.marcarAsistencia(ahora),
     inasistencia: (c) => c.marcarInasistencia(ahora),
     editar: (c) => c.editar({ duracionMin: 45 }),
+    // Sin primer cierre (como aquí, sin `cierre`): nunca se anuncia y siempre
+    // lanza. Con cierre tiene sus propias pruebas (US-08, al final).
+    corregirCierre: (c) => c.corregirCierre('asistio', ahora, null),
   });
   const todas: AccionCita[] = [
     'confirmar',
@@ -614,6 +627,7 @@ describe('Cita.accionesPermitidas(ahora) (US-02.08, US-07.01)', () => {
     'asistencia',
     'inasistencia',
     'editar',
+    'corregirCierre',
   ];
   const casos = Object.values(EstadoCita).flatMap((estado) => [
     [estado, 'antes del inicio', ANTES] as const,
@@ -864,5 +878,313 @@ describe('Cita.fin y Cita.chocaCon (ADR-11)', () => {
     });
     expect(cita().chocaCon(terminal)).toBe(false);
     expect(terminal.chocaCon(cita())).toBe(false);
+  });
+});
+
+describe('Corrección de un cierre (US-08, DT-48; ADR-14 E9)', () => {
+  const INICIO = new Date('2026-12-01T13:00:00Z');
+  // El primer cierre: una hora después del inicio.
+  const CERRADA_EN = new Date('2026-12-01T14:00:00Z');
+  const SIETE_DIAS = 7 * 24 * 3_600_000;
+  const LIMITE = new Date(CERRADA_EN.getTime() + SIETE_DIAS);
+  const DENTRO = new Date(CERRADA_EN.getTime() + 60_000);
+
+  const enEstado = (estado: EstadoCita): Cita =>
+    Cita.reconstituir({
+      id: 'cita-1',
+      inicio: INICIO,
+      duracionMin: 50,
+      tipoConsulta: 'Control',
+      estado,
+      tenantId: 'tenant-1',
+      pacienteId: 'paciente-1',
+      usuarioId: 'usuario-1',
+      origen: OrigenCita.MANUAL,
+      creadoEn: new Date('2026-11-20T00:00:00Z'),
+      actualizadoEn: new Date('2026-11-20T00:00:00Z'),
+    });
+
+  const cierreDesde = (estadoAnterior: EstadoCita): PrimerCierre => ({
+    ocurridoEn: CERRADA_EN,
+    estadoAnterior,
+  });
+
+  describe('corregibleHasta y el plazo', () => {
+    it('el plazo es de 7 × 24 h exactas', () => {
+      expect(PLAZO_CORRECCION_CIERRE_MS).toBe(SIETE_DIAS);
+    });
+
+    it('corregibleHasta = primer cierre + 7 días (puro, no muta el cierre)', () => {
+      const cierre = cierreDesde(EstadoCita.CONFIRMADA);
+
+      expect(corregibleHasta(cierre)).toEqual(LIMITE);
+      expect(cierre.ocurridoEn).toEqual(CERRADA_EN);
+    });
+  });
+
+  describe('Cita.corregirCierre: destino', () => {
+    it.each<[EstadoCita, Desenlace, EstadoCita, EstadoCita]>([
+      // asistio → "No asistió": lo decide el estado ANTES del primer cierre
+      [
+        EstadoCita.ASISTIO,
+        'no_asistio',
+        EstadoCita.CONFIRMADA,
+        EstadoCita.NO_ASISTIO,
+      ],
+      [
+        EstadoCita.ASISTIO,
+        'no_asistio',
+        EstadoCita.PENDIENTE,
+        EstadoCita.GHOSTING,
+      ],
+      // ghosting (del job G1 o del profesional) y no_asistio → asistio
+      [
+        EstadoCita.GHOSTING,
+        'asistio',
+        EstadoCita.PENDIENTE,
+        EstadoCita.ASISTIO,
+      ],
+      [
+        EstadoCita.NO_ASISTIO,
+        'asistio',
+        EstadoCita.CONFIRMADA,
+        EstadoCita.ASISTIO,
+      ],
+    ])(
+      'desde %s, "%s" con primer cierre desde %s → %s',
+      (actual, desenlace, estadoAnterior, esperado) => {
+        // Arrange
+        const cita = enEstado(actual);
+
+        // Act
+        const destino = cita.corregirCierre(
+          desenlace,
+          DENTRO,
+          cierreDesde(estadoAnterior),
+        );
+
+        // Assert
+        expect(destino).toBe(esperado);
+        expect(cita.estado).toBe(esperado);
+      },
+    );
+
+    it.each<[EstadoCita, Desenlace, EstadoCita]>([
+      [EstadoCita.ASISTIO, 'asistio', EstadoCita.CONFIRMADA],
+      [EstadoCita.NO_ASISTIO, 'no_asistio', EstadoCita.CONFIRMADA],
+      [EstadoCita.GHOSTING, 'no_asistio', EstadoCita.PENDIENTE],
+    ])(
+      'desde %s, "%s" (el mismo desenlace) → 409 sin cambiar el estado',
+      (actual, desenlace, estadoAnterior) => {
+        const cita = enEstado(actual);
+
+        expect(() =>
+          cita.corregirCierre(desenlace, DENTRO, cierreDesde(estadoAnterior)),
+        ).toThrow(TransicionEstadoInvalidaError);
+        expect(cita.estado).toBe(actual);
+      },
+    );
+  });
+
+  describe('Cita.corregirCierre: lo que no se corrige', () => {
+    it.each([
+      EstadoCita.CANCELADA,
+      EstadoCita.PENDIENTE,
+      EstadoCita.CONFIRMADA,
+    ])(
+      'una cita %s → TransicionEstadoInvalidaError (aunque haya cierre)',
+      (estado) => {
+        const cita = enEstado(estado);
+
+        for (const desenlace of ['asistio', 'no_asistio'] as const) {
+          expect(() =>
+            cita.corregirCierre(
+              desenlace,
+              DENTRO,
+              cierreDesde(EstadoCita.CONFIRMADA),
+            ),
+          ).toThrow(TransicionEstadoInvalidaError);
+        }
+        expect(cita.estado).toBe(estado);
+      },
+    );
+
+    it('una cancelada responde el error de transición aunque el plazo haya vencido (primero el estado)', () => {
+      const cita = enEstado(EstadoCita.CANCELADA);
+
+      expect(() =>
+        cita.corregirCierre(
+          'asistio',
+          LIMITE,
+          cierreDesde(EstadoCita.CONFIRMADA),
+        ),
+      ).toThrow(TransicionEstadoInvalidaError);
+    });
+
+    it('sin primer cierre (dato inconsistente) → TransicionEstadoInvalidaError', () => {
+      const cita = enEstado(EstadoCita.GHOSTING);
+
+      expect(() => cita.corregirCierre('asistio', DENTRO, null)).toThrow(
+        TransicionEstadoInvalidaError,
+      );
+      expect(cita.estado).toBe(EstadoCita.GHOSTING);
+    });
+
+    it('un desenlace fuera del contrato → RangeError (error de programación)', () => {
+      const cita = enEstado(EstadoCita.GHOSTING);
+
+      expect(() =>
+        cita.corregirCierre(
+          'ghosting' as Desenlace,
+          DENTRO,
+          cierreDesde(EstadoCita.PENDIENTE),
+        ),
+      ).toThrow(RangeError);
+    });
+  });
+
+  describe('Cita.corregirCierre: bordes del plazo con reloj inyectado', () => {
+    it('primer cierre + 7 días − 1 ms → corrige', () => {
+      const cita = enEstado(EstadoCita.GHOSTING);
+
+      expect(
+        cita.corregirCierre(
+          'asistio',
+          new Date(LIMITE.getTime() - 1),
+          cierreDesde(EstadoCita.PENDIENTE),
+        ),
+      ).toBe(EstadoCita.ASISTIO);
+    });
+
+    it('primer cierre + 7 días exactos → PlazoCorreccionVencidoError con el mensaje fijo', () => {
+      const cita = enEstado(EstadoCita.GHOSTING);
+      const corregir = (): EstadoCita =>
+        cita.corregirCierre(
+          'asistio',
+          LIMITE,
+          cierreDesde(EstadoCita.PENDIENTE),
+        );
+
+      expect(corregir).toThrow(PlazoCorreccionVencidoError);
+      expect(corregir).toThrow(MENSAJE_PLAZO_CORRECCION_VENCIDO);
+      expect(MENSAJE_PLAZO_CORRECCION_VENCIDO).toBe(
+        'El cierre ya no se puede corregir: pasaron 7 días',
+      );
+      expect(cita.estado).toBe(EstadoCita.GHOSTING);
+    });
+
+    it('un reloj inválido (NaN) no corrige: plazo vencido', () => {
+      const cita = enEstado(EstadoCita.GHOSTING);
+
+      expect(() =>
+        cita.corregirCierre(
+          'asistio',
+          new Date(Number.NaN),
+          cierreDesde(EstadoCita.PENDIENTE),
+        ),
+      ).toThrow(PlazoCorreccionVencidoError);
+    });
+
+    it('una segunda corrección dentro del plazo no lo alarga (se mide desde el primer cierre)', () => {
+      // Arrange — primera corrección el día 6
+      const cita = enEstado(EstadoCita.NO_ASISTIO);
+      const cierre = cierreDesde(EstadoCita.CONFIRMADA);
+      const dia6 = new Date(CERRADA_EN.getTime() + 6 * 24 * 3_600_000);
+      cita.corregirCierre('asistio', dia6, cierre);
+
+      // Act & Assert — una segunda, todavía dentro del plazo: vale
+      expect(
+        cita.corregirCierre(
+          'no_asistio',
+          new Date(LIMITE.getTime() - 1),
+          cierre,
+        ),
+      ).toBe(EstadoCita.NO_ASISTIO);
+      // …y una tercera a los 7 días del PRIMER cierre ya no
+      expect(() => cita.corregirCierre('asistio', LIMITE, cierre)).toThrow(
+        PlazoCorreccionVencidoError,
+      );
+    });
+  });
+
+  describe('accionesPermitidas(ahora, cierre)', () => {
+    const CON_CIERRE = [
+      EstadoCita.ASISTIO,
+      EstadoCita.NO_ASISTIO,
+      EstadoCita.GHOSTING,
+    ];
+
+    it.each(CON_CIERRE)(
+      'en %s con primer cierre y dentro del plazo anuncia solo corregirCierre',
+      (estado) => {
+        expect(
+          enEstado(estado).accionesPermitidas(
+            new Date(LIMITE.getTime() - 1),
+            cierreDesde(EstadoCita.CONFIRMADA),
+          ),
+        ).toEqual(['corregirCierre']);
+      },
+    );
+
+    it.each(CON_CIERRE)(
+      'en %s a los 7 días exactos ya no anuncia nada',
+      (estado) => {
+        expect(
+          enEstado(estado).accionesPermitidas(
+            LIMITE,
+            cierreDesde(EstadoCita.CONFIRMADA),
+          ),
+        ).toEqual([]);
+      },
+    );
+
+    it.each(CON_CIERRE)(
+      'en %s sin cierre (null o ausente) responde como siempre: []',
+      (estado) => {
+        expect(enEstado(estado).accionesPermitidas(DENTRO, null)).toEqual([]);
+        expect(enEstado(estado).accionesPermitidas(DENTRO)).toEqual([]);
+      },
+    );
+
+    it('una cancelada nunca anuncia corregirCierre, ni con cierre', () => {
+      expect(
+        enEstado(EstadoCita.CANCELADA).accionesPermitidas(
+          DENTRO,
+          cierreDesde(EstadoCita.CONFIRMADA),
+        ),
+      ).toEqual([]);
+    });
+
+    it.each([EstadoCita.PENDIENTE, EstadoCita.CONFIRMADA])(
+      'una %s con cierre no cambia sus acciones (sin corregirCierre)',
+      (estado) => {
+        const cita = enEstado(estado);
+        expect(
+          cita.accionesPermitidas(DENTRO, cierreDesde(EstadoCita.CONFIRMADA)),
+        ).toEqual(cita.accionesPermitidas(DENTRO));
+        expect(cita.accionesPermitidas(DENTRO)).not.toContain('corregirCierre');
+      },
+    );
+
+    it.each(CON_CIERRE)(
+      'coherencia: en %s, si se anuncia, alguno de los dos desenlaces no lanza',
+      (estado) => {
+        const cierre = cierreDesde(EstadoCita.PENDIENTE);
+        expect(enEstado(estado).accionesPermitidas(DENTRO, cierre)).toContain(
+          'corregirCierre',
+        );
+        const algunoVale = (['asistio', 'no_asistio'] as const).some(
+          (desenlace) => {
+            try {
+              enEstado(estado).corregirCierre(desenlace, DENTRO, cierre);
+              return true;
+            } catch {
+              return false;
+            }
+          },
+        );
+        expect(algunoVale).toBe(true);
+      },
+    );
   });
 });

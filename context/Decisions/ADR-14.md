@@ -1,10 +1,18 @@
 # ADR-14: Calificación de asistencia del paciente y riesgo de cada cita (RF-08) — puntos fijos sobre los hechos de los últimos 12 meses, cuatro etiquetas, un riesgo por cita que solo informa y ayuda, y nunca datos de quién es la persona
 
-> **Fase:** [Fase 5 — US-07](../Fases/fase-5-us07-scoring.md) · **Feature:** — · **Plan:** [US-07.01](../US/07.01-registro-hechos.md) (registro de hechos); US-07.02 y US-07.03, sin plan (🚧 bloqueadas desde el 2026-10-30, plan incluido) · **Relacionado:** [ADR-04](../Decisions/ADR-04.md), [ADR-10](../Decisions/ADR-10.md), [ADR-11](../Decisions/ADR-11.md), [ADR-12](../Decisions/ADR-12.md), [ADR-13](../Decisions/ADR-13.md), [DT-11](../Deudas/DT-11.md), [DT-13](../Deudas/DT-13.md), [DT-16](../Deudas/DT-16.md), [DT-23](../Deudas/DT-23.md), [DT-30](../Deudas/DT-30.md), [DT-44](../Deudas/DT-44.md), [DT-47](../Deudas/DT-47.md), [DT-48](../Deudas/DT-48.md), [DT-49](../Deudas/DT-49.md), [DT-50](../Deudas/DT-50.md), [Q6](../PREGUNTAS-ABIERTAS.md#q6--planificador-para-el-proceso-de-cierre-dev-a--prioridad-1), [Q17](../PREGUNTAS-ABIERTAS.md#q17--manejo-de-datos-de-salud), [Cumplimiento](../Cumplimiento/README.md)
+> **Fase:** [Fase 5 — US-07](../Fases/fase-5-us07-scoring.md) · [Fase 6 — US-08](../Fases/fase-6-us08-ficha.md) (corrección de un cierre, citas sin cerrar y la ficha, desde el 2026-12-02) · **Feature:** — · **Plan:** [US-07.01](../US/07.01-registro-hechos.md) (registro de hechos) · [US-08](../US/08-ficha-paciente.md) (ficha del paciente, entrega 1) · [US-07.02](../US/07.02-riesgo-cita.md) (riesgo de la cita, entrega 2) · US-07.03 y US-07.04, sin plan · *antes (2026-10-30 → 2026-12-02): "US-07.02 y US-07.03, sin plan (🚧 bloqueadas desde el 2026-10-30, plan incluido)"* · **Relacionado:** [ADR-17](ADR-17.md), [DT-64](../Deudas/DT-64.md), [ADR-04](../Decisions/ADR-04.md), [ADR-10](../Decisions/ADR-10.md), [ADR-11](../Decisions/ADR-11.md), [ADR-12](../Decisions/ADR-12.md), [ADR-13](../Decisions/ADR-13.md), [DT-11](../Deudas/DT-11.md), [DT-13](../Deudas/DT-13.md), [DT-16](../Deudas/DT-16.md), [DT-23](../Deudas/DT-23.md), [DT-30](../Deudas/DT-30.md), [DT-44](../Deudas/DT-44.md), [DT-47](../Deudas/DT-47.md), [DT-48](../Deudas/DT-48.md), [DT-49](../Deudas/DT-49.md), [DT-50](../Deudas/DT-50.md), [Q6](../PREGUNTAS-ABIERTAS.md#q6--planificador-para-el-proceso-de-cierre-dev-a--prioridad-1), [Q17](../PREGUNTAS-ABIERTAS.md#q17--manejo-de-datos-de-salud), [Cumplimiento](../Cumplimiento/README.md)
 
 **Fecha:** 2026-10-19 · decisiones de producto de US-07.02 aprobadas el 2026-10-30 · US-07.02 y US-07.03
-bloqueadas el 2026-10-30
-**Estado:** **Aceptado en lo que toca a US-07.01 (2026-10-19)** · US-07.02 y US-07.03: **🚧 bloqueadas desde el
+bloqueadas el 2026-10-30 · **enmienda del 2026-12-02** (riesgo de la cita sin calificar al paciente)
+**Estado (2026-12-02):** **Aceptado en lo que toca a US-07.01 (2026-10-19) y, desde el 2026-12-02, en lo que toca a
+US-07.02 · riesgo de la cita** (desbloqueada: [enmienda](#enmienda-2026-12-02-riesgo-de-la-cita-sin-calificar-al-paciente),
+plan [US-07.02](../US/07.02-riesgo-cita.md), en diseño) y a la **corrección de un cierre** (decisión 9, que pasa a
+US-08, plan [US-08](../US/08-ficha-paciente.md)) · **US-07.04 · calificación del paciente** (la etiqueta, el % y los
+conteos de la decisión 3) **espera los términos v2.0** y solo valdrá para quien los acepte él mismo · **US-07.03 ·
+acciones** sigue 🚧 y fuera de alcance · decisiones del usuario (arquitecto y dueño del producto) del 2026-12-02,
+P1 a P11 · la revisión legal ya no es la condición del riesgo de la cita (no perfila a la persona), y sigue siéndolo
+de la calificación.
+*Antes (2026-10-30 → 2026-12-02):* **Estado:** **Aceptado en lo que toca a US-07.01 (2026-10-19)** · US-07.02 y US-07.03: **🚧 bloqueadas desde el
 2026-10-30, plan incluido** (decisión del usuario: *"vamos a bloquear esta fase del scoring"*), hasta que un
 abogado revise el [Contexto legal](#contexto-legal-a-validar-por-un-abogado) o el usuario decida otra cosa. Al
 2026-10-30 el usuario no tiene abogado, y un pre-análisis legal hecho con una IA ese mismo día (**no es un abogado
@@ -33,10 +41,14 @@ implementación, no su plan", y "el siguiente paso es el plan de US-07.02" (paso
 **Commits:** US-07.01: `3e64472` (este ADR y el plan), `1545ad7` (esquema), `f123617` (dominio, API y job G1),
 `8a7953b` y `d4aa920` (tests), `bb90815` (DT-47); merge `715c3f3` a `develop` y release `313a506` a `main`
 (2026-10-20) · decisiones y bloqueo del 2026-10-30: en la rama `docs/fase5-decisiones-us0702`
-**Historia:** US-07, repartida en tres subtareas con la convención de US-02.07 / US-02.08:
-**US-07.01** · registro de hechos ([plan](../US/07.01-registro-hechos.md)) · **US-07.02** · calificación y
-riesgo (sin plan; 🚧 bloqueada desde el 2026-10-30) · **US-07.03** · acciones (sin plan; 🚧 bloqueada desde el
-2026-10-30). La calibración es una tarea posterior, sin US propia.
+**Historia:** US-07, repartida en subtareas con la convención de US-02.07 / US-02.08 (desde el 2026-12-02, cuatro):
+**US-07.01** · registro de hechos ([plan](../US/07.01-registro-hechos.md); ✅ cerrada) · **US-07.02** · **riesgo de la
+cita** ([plan](../US/07.02-riesgo-cita.md); en diseño desde el 2026-12-02) · **US-07.03** · acciones (sin plan; 🚧
+bloqueada y fuera de alcance) · **US-07.04** · **calificación del paciente** (sin plan; espera los términos v2.0). La
+calibración es una tarea posterior, sin US propia. *Antes (2026-10-19 → 2026-12-02): tres subtareas; **US-07.02** ·
+calificación y riesgo (sin plan; 🚧 bloqueada desde el 2026-10-30) · **US-07.03** · acciones (sin plan; 🚧
+bloqueada desde el 2026-10-30).* La corrección de un cierre (decisión 9) y la lista de citas pasadas sin cerrar
+(pregunta 2 de Q6) salen de US-07.02 y pasan a **US-08** (Fase 6), entrega 1.
 No confundir US-07.01 con la subtarea US-02.07.
 **Relación:** **extiende** [ADR-04](ADR-04.md) §2 con dos transiciones desde `pendiente` y la guarda de la hora de inicio (decisión 9) ·
 **usa** el outbox y el planificador de [ADR-12](ADR-12.md) (el job G1 y los dos controles del riesgo son
@@ -62,6 +74,194 @@ cierre equivocado dentro de 7 días (decisión 9).
 > histórico"*. Los recordatorios (Fase 2) y la respuesta del paciente (Fase 3) son el canal; **calificar al
 > paciente por lo que hace es el diferenciador**. Por eso cada regla de este ADR se escribe pensando en quién
 > sale perjudicado si se equivoca: el paciente.
+
+---
+
+## Enmienda (2026-12-02): riesgo de la cita sin calificar al paciente
+
+> **Qué es.** El 2026-12-02 el usuario (arquitecto y dueño del producto) tomó las decisiones **P1 a P11** para
+> retomar el diferenciador —anticipar que una cita se va a perder— **sin perfilar a la persona**. Esta sección
+> enmienda las decisiones 2, 5.c, 9 y 12 y el estado de US-07.02; donde el cuerpo del ADR dice otra cosa, **manda
+> esta sección** y el cuerpo lleva una nota que apunta aquí. Lo que no se nombra aquí sigue igual (en particular,
+> los pesos y umbrales de 5.b, la regla estricta de la decisión 7, la decisión 6 y la 11). Las decisiones marcadas
+> **(AA)** las tomó el `architecture-agent` al cerrar lo que estaba "a precisar"; el usuario las revisa.
+
+### E1. Dos capas: el riesgo de la cita ahora, la calificación del paciente después (P1, P2)
+
+| Capa | Qué usa | Cuándo |
+|---|---|---|
+| **Riesgo de la cita** (US-07.02) | **solo las señales de la cita** de 5.b: reserva lejana, reagendada 2+ veces a pedido del paciente, recordatorio no entregado, enlace sin abrir 12 h después de la entrega, sin confirmar a 3 h, confirmada | **ahora** (entrega 2) |
+| **Calificación del paciente** (US-07.04) | la decisión 3 entera (hechos de 12 meses, etiqueta, %, conteos) | **después**, con los **términos v2.0**, y **solo para quien acepta la v2.0 él mismo** (canal `formulario_publico` o `enlace_cita` de [ADR-16](ADR-16.md); **no** el canal `profesional`) |
+
+- **Mientras no exista US-07.04, la capa "calificación" vale 0 para todos**: es lo mismo que `nuevo`, que ya pesa 0
+  desde el 2026-10-30 (5.b). Por eso **los pesos y umbrales de 5.b no cambian**: reserva > 14 días **+1**; reagendada
+  2+ veces a pedido del paciente **+1**; recordatorio no entregado **+3** (con sus exclusiones); 12 h después de
+  entregado sin abrir el enlace **+1**; a 3 h sin confirmar **+1**; confirmada **−4**. Umbrales: **≤ 0 bajo · 1 a 3
+  medio · ≥ 4 alto**.
+- **Rango hoy: −4 a +6** (el +3 y el +1 del enlace no se suman juntos: uno exige que ningún recordatorio haya llegado
+  y el otro, que uno haya llegado; E4). Con la calificación, **−6 a +9**.
+- **Es la opción B3** de *Opciones evaluadas* ("solo el riesgo por cita, sin etiqueta de la persona"), que este ADR
+  guardaba como plan B. Se adopta **por ahora**; la opción B1 (las dos piezas) sigue siendo el destino, con US-07.04.
+- **Las situaciones típicas de 5.d** valen hoy con la base de la calificación en 0, es decir, las filas de `nuevo`.
+
+### E2. Nombres (P2)
+
+**US-07.02 · riesgo de la cita** (antes: "calificación y riesgo") · **US-07.03 · acciones** (sin cambios: 🚧, fuera de
+alcance) · **US-07.04 · calificación del paciente** (nueva: lo que era la mitad de US-07.02). La corrección de un
+cierre y la lista de citas pasadas sin cerrar, que estaban dentro de US-07.02, pasan a **US-08** (Fase 6, E9).
+
+### E3. Por qué el riesgo de la cita se desbloquea y la calificación no (P1, P2)
+
+- **El riesgo de la cita no califica a la persona.** Mira solo la cita: cómo se reservó, si el recordatorio llegó, si
+  se abrió su enlace, si se confirmó. Esas señales son las que el texto 1.0 de los términos ya informa en su §2
+  ([copia congelada](../Cumplimiento/terminos-paciente-v1.0.md): apertura del enlace, entrega o rebote del correo,
+  quién pidió el cambio, cierre automático) y sirven a su §3 (gestionar las horas). **No entra ningún hecho de otra
+  cita del paciente.**
+- **La calificación sí perfila**: los términos 1.0 prometen *"no se usan para calificarte o hacer un perfil tuyo"* y
+  que para eso se pedirá una autorización nueva. Por eso espera la v2.0 y solo vale para quien la acepte él mismo.
+- **Lo legal.** El bloqueo del 2026-10-30 era contra el perfilamiento. El usuario decidió el 2026-12-02 que el riesgo
+  de la cita queda fuera de ese bloqueo, por las razones de arriba. **Esto no es una opinión legal**: las preguntas
+  del [Contexto legal](#contexto-legal-a-validar-por-un-abogado) siguen abiertas para la calificación (US-07.04) y
+  las acciones (US-07.03).
+
+### E4. Señales y límites de tiempo exactos (P1, P4)
+
+Todo se mide en **milisegundos entre instantes** (no en días del calendario): un cambio de hora (DST) no mueve los
+bordes.
+
+| Señal (motivo) | Puntos | Se cumple cuando |
+|---|---|---|
+| `reserva_lejana` | +1 | `inicio − reservadaEn` **mayor que** 14 × 24 h (14 días exactos **no** suma). `reservadaEn` = el `ocurrido_en` del último cambio `creada` o `reagendada` de la cita (decisión 4) |
+| `reagendada_por_paciente` | +1 | la cita tiene **2 o más** cambios `reagendada` con `pedido_por = paciente` (vacío = profesional, como en US-07.01) |
+| `recordatorio_no_entregado` | +3 | entre los recordatorios **de la hora vigente** (`inicio_cita = citas.inicio`) hay **al menos una falla** y **ninguno** está `enviado` o `entregado` (**(AA)**, era la inclinación). Fallas: `fallido` con cualquier motivo (`correo_invalido`, `rechazado`, `vencido`, `cuota_agotada`, `rebote`) y `omitido` por `sin_correo`, `correo_suprimido` o `limite_tenant` (fusible). **No son falla** (**(AA)**): `omitido` por `creada_tarde` y `fusionado`, `cancelado` por cualquier motivo (`desactivado` = recordatorios apagados) y `omitido` por `sin_consentimiento` (es una política que el profesional prende, como apagar los recordatorios; hoy no ocurre, [DT-16](../Deudas/DT-16.md)) |
+| `enlace_sin_abrir` | +1 | algún recordatorio de la hora vigente está `entregado` y **ya pasaron 12 h** desde el **primer** `entregado_en` de la hora vigente (a las 12 h exactas **sí** suma), y **ninguna** versión del enlace de la cita tiene `primera_apertura_en ≥ reservadaEn` (una apertura de la hora anterior no cuenta) |
+| `sin_confirmar` | +1 | la cita está `pendiente` y `inicio − ahora ≤ 3 h` (a las 3 h exactas **sí** suma) |
+| `confirmada` | −4 | la cita está `confirmada` (por el paciente o por el profesional) |
+
+- **Solo se calcula para citas `pendiente` o `confirmada` con `ahora < inicio`.** Desde el inicio de la cita (y en
+  cualquier estado terminal) **no hay riesgo**: la función devuelve "no aplica".
+- **[DT-49](../Deudas/DT-49.md), la apertura de un escáner (AA):** **sin umbral**. Se acepta el error, que favorece
+  al paciente (le quita un +1): las dos aperturas reales del piloto fueron a los 13 s y a los 3,5 min de la entrega,
+  y un umbral que las descarte haría más daño. Se revisa si la prueba con Outlook de la
+  [Fase 3](../Fases/fase-3-us04-respuesta-paciente.md#checklist-de-salida-a-producción) muestra que un escáner escribe
+  la columna.
+- *Antes (2026-10-30): "los motivos de recordatorio que la decisión del 2026-10-30 no nombra y si suma el +3 cuando
+  falla uno de varios recordatorios: a precisar en el plan de US-07.02".*
+
+### E5. Cuándo se calcula: al leer, y una foto cuando cambia el nivel (P3, enmienda 5.c y 12)
+
+- **Al leer.** El riesgo se calcula cada vez que se pide: una consulta trae las señales de las citas pedidas y una
+  **función pura** `evaluar(señales, ahora, parámetros)` devuelve nivel, puntos y motivos. No se guarda para servir la
+  pantalla.
+- **La foto.** Una tarea del planificador ([ADR-12 §5](ADR-12.md)) corre **cada 15 minutos**, recorre las citas
+  vigentes de los próximos 7 días de **todas** las clínicas (barrido global, [ADR-12 §6](ADR-12.md)), calcula con la
+  **misma** función y, **solo si el nivel cambió** respecto de la última foto de esa cita (o no tiene ninguna),
+  inserta una fila en `evaluaciones_riesgo`, de **solo inserción**: cita, nivel, puntos, motivos, versión de los
+  parámetros y `evaluada_en`. Sirve para **calibrar** (5.f: qué nivel tenía la cita antes de su desenlace) y para
+  disparar acciones futuras **una sola vez** (E6).
+- **No se usa el outbox para recalcular.** Tres señales (12 h sin abrir, 3 h sin confirmar, la entrega por webhook)
+  no pasan por él, y un suscriptor compartiría transacción con los de recordatorios y solicitudes. *Antes (5.c, del
+  2026-10-19): "con cada hecho de la cita o del paciente —por el outbox— y en dos controles del planificador".*
+- **Exclusión entre réplicas (AA):** cada tick corre en una transacción que toma
+  `pg_try_advisory_xact_lock(hashtext('riesgo.evaluacion'))`; si otra réplica lo tiene, el tick no hace nada (como la
+  purga del outbox). Dentro del proceso, `TrabajoSinSolapamiento`. Leer las señales no bloquea ninguna fila de `citas`.
+- **La foto puede ir hasta 15 minutos detrás de la pantalla.** Es aceptable: la pantalla siempre calcula al momento.
+
+### E6. Patrones para crecer sin rehacer (P5)
+
+- **Señales como reglas intercambiables (Estrategia / Especificación).** Cada señal es una clase con la misma forma:
+  `aporte(señales, ahora, parámetros) → { motivo, puntos } | null`. El motor suma los aportes de la lista de reglas y
+  aplica los umbrales. **Los pesos, umbrales y plazos viven en un solo archivo** de parámetros, con una `version`.
+  **La calificación entrará como una regla más** (US-07.04), con su propia lectura de hechos; el motor no cambia.
+- **Acciones como suscriptores (Observador).** El punto de extensión es **el cambio de nivel que registra la foto**.
+  Hoy **no tiene suscriptores** (US-07.03 está fuera de alcance).
+- **El hecho "cambió el riesgo" no se publica todavía en el outbox (AA).** Es lo más simple que no cierra la puerta:
+  sin suscriptores, cada fila en `eventos_salida` sería un hecho que nadie lee; la foto ya guarda el cambio de forma
+  durable; y publicarlo después es agregar **una llamada** a `PublicadorEventos.publicar` en la **misma transacción**
+  que inserta la foto (hecho `RiesgoCitaCambiado` con **solo ids**: `citaId`, `evaluacionId`, `usuarioId`; nunca el
+  nivel ni los motivos, decisión 12), sin migración. Cuando llegue US-07.03, sus suscriptores dejan una fila de trabajo
+  y otro proceso actúa ([ADR-12 §4](ADR-12.md), regla 4), y solo sobre las fotos posteriores a su despliegue.
+
+### E7. Dónde se ve y con qué palabras (P4, P5)
+
+- **Solo mostrar** (P5): ninguna acción automática. La sugerencia es un texto para el profesional.
+- **Ruta nueva** `GET /api/riesgo/citas?desde&hasta`: por cita, **nivel, motivos y sugerencia** (contrato en el
+  [plan US-07.02](../US/07.02-riesgo-cita.md)). **El dashboard (`GET /api/citas/hoy`, `CitaDashboardDto`) y el detalle
+  de la cita no cambian** (decisión 12). La ruta **no devuelve datos del paciente**: el frontend cruza por `citaId` con
+  la agenda que ya tiene.
+- **Frontend:** una **pestaña "Riesgo de ausencia"** (citas de hoy y mañana, filtro de 7 días, ordenadas por nivel y
+  hora, con motivos, sugerencia y enlace al voucher); un **card en el dashboard** que destaca alto y medio y muestra bajo
+  solo como total (*"Hoy: 1 alto · 4 medio · 12 en orden"*); y una **marca pequeña solo para medio y alto** en la fila
+  de la cita y en el voucher.
+- **Vocabulario: "citas en riesgo", nunca "pacientes con riesgo".** Se califica la hora, no a la persona: ni en la
+  interfaz, ni en los logs, ni en los nombres del código.
+- **Sugerencia (AA):** `alto` → *considera llamar o hacer sobrecupo*; `medio` con el recordatorio no entregado →
+  *el correo no llegó: confirma por teléfono* (la acción va al profesional, 5.b punto 2); `medio` → *pide
+  confirmación*; `bajo` → ninguna.
+
+### E8. Módulo `riesgo` (enmienda la decisión 12)
+
+- **Módulo nuevo `src/modules/riesgo/`**, en vez del `calificacion` de la decisión 12 (que queda para US-07.04, como
+  módulo propio o dentro de `riesgo`; se decide con su plan). Forma: `domain/` (señales, reglas, motor, parámetros,
+  sugerencia, puertos de solo lectura y de solo inserción), `application/` (consulta y registro de fotos),
+  `infrastructure/` (lector SQL, repositorio de fotos, planificador), `presentation/` (controller y DTO),
+  `riesgo.module.ts` y `riesgo-planificacion.module.ts` (módulo hermano que solo importa `AppModule`, como
+  `CitaPlanificacionModule`).
+- **No importa `paciente`** (decisión 7). Tampoco importa `CitaModule` ni `RecordatorioModule`: lee con su propio SQL
+  `citas`, `cambios_cita`, `recordatorios` y `enlaces_cita`, **nunca** `pacientes` ni `tipo_consulta`, y sus tipos
+  pueden importar enums puros de `cita/domain` y `recordatorio/domain` (así el compilador ve parte de la dependencia).
+  Nadie importa `riesgo`.
+- **El lector SQL sigue la regla de [ADR-17](ADR-17.md)** (lectores de solo lectura sobre tablas de otro módulo,
+  inventario y test), que es la salida elegida para [DT-50](../Deudas/DT-50.md).
+- **Test de arquitectura** (P1, DdT del plan): ningún archivo de `src/modules/riesgo/` importa del módulo `paciente`, y
+  el SQL de su infraestructura no nombra la tabla `pacientes` ni las columnas `tipo_consulta`, `nombre`, `rut`,
+  `telefono`, `correo` ni ninguna demográfica.
+
+### E9. Corrección de un cierre y citas sin cerrar: pasan a US-08 y se cierran las "a precisar" (P10, decisión 9)
+
+- **Pasan a US-08 (entrega 1)**, antes que el riesgo, junto con [DT-47](../Deudas/DT-47.md) (`clock_timestamp()` en
+  `cambios_cita.ocurrido_en`; las filas viejas no se reparan), la lista de citas pasadas sin cerrar y el DTO del
+  historial de la cita. No perfilan a nadie.
+- **Las "a precisar" de la decisión 9 (AA):**
+  1. **Los 7 días corren desde el primer cierre**: el `ocurrido_en` del **primer** cambio de la bitácora que llevó la
+     cita a `asistio`, `no_asistio` o `ghosting`. Se puede corregir mientras `ahora < primerCierre + 7 × 24 h`;
+     corregir no alarga el plazo. Por eso DT-47 va en la misma entrega.
+  2. **Tipo en la bitácora:** el del desenlace nuevo (`asistio`, `no_asistio` o `ghosting`) con `estado_anterior`
+     terminal, actor `profesional`. Sin valor nuevo en el enum. El historial lo muestra como corrección
+     (`estado_anterior` terminal).
+  3. **Hecho del outbox:** ninguno nuevo; el de siempre según el desenlace corregido (`CitaAsistida` o
+     `CitaNoAsistida`), como H8 de US-07.01. Los suscriptores de hoy reconcilian y, con la cita terminal, no hacen
+     nada.
+  4. **Si la cita estaba confirmada** al corregir un `asistio` a inasistencia: lo dice el `estado_anterior` del
+     **primer** cierre (`confirmada` → `no_asistio`; `pendiente` → `ghosting`).
+- **Ruta:** `PATCH /api/citas/:id/corregir-cierre`; el voucher recibe `corregirCierre` en `accionesPermitidas` y
+  `corregibleHasta`. Contrato en el [plan US-08](../US/08-ficha-paciente.md).
+
+### E10. La ficha del paciente (US-08) no es la calificación (P7, P8, P9)
+
+- La ficha muestra datos de contacto, **dos contadores de los últimos 12 meses** (*cambios de hora pedidos por el
+  paciente*: reagendamientos con `pedido_por = paciente`; *no confirmó ni llegó*: citas cerradas en `ghosting`) y el
+  historial de citas paginado. **Sin %, sin "tarde", sin etiqueta, sin puntos** y sin notas ni lista de pacientes.
+- **Los contadores no entran al riesgo** ni a ninguna decisión del sistema: viven en `cita` (la ficha) y el módulo
+  `riesgo` no los lee. Si algún día alimentaran algo, eso sería la calificación (US-07.04).
+- Salvedad: `pedido_por` existe desde el 2026-10-20 (US-07.01); antes, vacío = profesional, así que el primer contador
+  no ve lo anterior.
+
+### E11. Aislamiento y activación (P6, P11)
+
+- **Por clínica (tenant), como hoy.** Hoy cada cuenta es una clínica con un solo usuario; el plan clínica (varios
+  profesionales) y el plan profesional obligarán a revisar quién ve a qué paciente y la regla "del profesional":
+  [DT-64](../Deudas/DT-64.md).
+- **Se prende directo**, sin modo sombra, con un solo interruptor para **apagar**: `RIESGO_CITA_ACTIVO`, booleano,
+  **prendido por defecto** (variable nueva opcional con default, regla de `src/shared`). Apagado: la ruta responde
+  `activo: false` sin citas y la tarea no se programa.
+
+### E12. Lo que sigue abierto
+
+- **La calibración** (5.f): con las fotos, después del primer mes; meta ~1 de cada 10 citas en `alto`.
+- **US-07.04:** los términos v2.0, su texto y la revisión legal; *qué es una "hora comprometida"* (decisión 8) pasa a
+  su plan.
+- **US-07.03:** sigue 🚧 y fuera de alcance.
 
 ---
 
@@ -171,11 +371,13 @@ entrenarlo y validarlo, entra por un ADR nuevo y **sin tocar la regla estricta d
 | | Calificación del paciente | Riesgo de la cita |
 |---|---|---|
 | Responde | ¿con quién puedo contar? | ¿qué hago con esta hora? |
-| Cambia | **solo cuando se cierra una cita** del paciente (y cuando un hecho cumple 12 meses y sale de la ventana) | **con cada señal** de la cita y en dos controles del planificador |
+| Cambia | **solo cuando se cierra una cita** del paciente (y cuando un hecho cumple 12 meses y sale de la ventana) | **con cada señal** de la cita: se calcula al leer, y una foto cada 15 min guarda los cambios de nivel ([E5](#e5-cuándo-se-calcula-al-leer-y-una-foto-cuando-cambia-el-nivel-p3-enmienda-5c-y-12)) · *antes: "y en dos controles del planificador"* |
 | Resultado | etiqueta (`nuevo · regular · confiable · riesgo`), % de asistencia y conteos | nivel (`bajo · medio · alto`) y sus motivos |
 | Lo ve | el profesional; **nunca el paciente** | el profesional |
+| Cuándo (2026-12-02) | **US-07.04**, con los términos v2.0 y solo para quien los acepte él mismo | **US-07.02**, ahora, con la calificación en 0 para todos ([E1](#e1-dos-capas-el-riesgo-de-la-cita-ahora-la-calificación-del-paciente-después-p1-p2)) |
 
-La calificación es una de las entradas del riesgo (decisión 5.b).
+La calificación es una de las entradas del riesgo (decisión 5.b). *Desde el 2026-12-02 esa entrada vale 0 para todos
+hasta US-07.04 ([E1](#e1-dos-capas-el-riesgo-de-la-cita-ahora-la-calificación-del-paciente-después-p1-p2)).*
 
 ### 3. Calificación del paciente
 
@@ -334,10 +536,13 @@ dejó para esta fase.
 >    Lo que movió el profesional por su cuenta no dice nada del paciente (decisión 3). *Antes: a precisar, con
 >    esa misma inclinación.*
 
-**c. Cuándo se recalcula.** Con **cada hecho** de la cita o del paciente —por el outbox: el suscriptor relee y
+**c. Cuándo se recalcula.** ~~Con **cada hecho** de la cita o del paciente —por el outbox: el suscriptor relee y
 reconcilia contra el estado actual, no aplica deltas ([ADR-12 §4](ADR-12.md))— y en **dos controles del
 planificador** ([ADR-12 §5](ADR-12.md)): **12 h después de entregado el recordatorio** y **3 h antes de la
-cita**. Una cita terminal ya no tiene riesgo.
+cita**.~~ **Enmendado el 2026-12-02** ([E5](#e5-cuándo-se-calcula-al-leer-y-una-foto-cuando-cambia-el-nivel-p3-enmienda-5c-y-12)):
+se calcula **al leer**, con una función pura, y una tarea del planificador cada 15 minutos guarda una **foto** solo
+cuando cambia el nivel; el outbox no se usa para recalcular. Una cita terminal, o una que ya empezó, ya no tiene
+riesgo. *Antes (2026-10-19 → 2026-12-02): el texto tachado.*
 
 **d. Situaciones típicas.** *(Recalculadas el 2026-10-30 con `nuevo` = 0.)*
 
@@ -440,7 +645,7 @@ aparecía "confirmado" por el profesional.
 | `pendiente` | el profesional marca inasistencia | **`ghosting`** | `profesional` | **aprobada** (2026-10-19) · *antes: propuesta* |
 | `pendiente` | el job G1 cierra la cita | `ghosting` | `sistema` | sin cambios ([DT-11](../Deudas/DT-11.md)); construido en US-07.01, **prendido en production desde el 2026-10-27** |
 | `confirmada` | el profesional marca asistencia / inasistencia | `asistio` / `no_asistio` | `profesional` | sin cambios |
-| `asistio` · `no_asistio` · `ghosting` | el profesional **corrige** el desenlace, dentro de 7 días | el otro desenlace (abajo) | `profesional` | **aprobada** (2026-10-30) · se construye en US-07.02 |
+| `asistio` · `no_asistio` · `ghosting` | el profesional **corrige** el desenlace, dentro de 7 días | el otro desenlace (abajo) | `profesional` | **aprobada** (2026-10-30) · se construye en **US-08** ([E9](#e9-corrección-de-un-cierre-y-citas-sin-cerrar-pasan-a-us-08-y-se-cierran-las-a-precisar-p10-decisión-9)) · *antes: "se construye en US-07.02"* |
 
 - **`pendiente → asistio` es directo.** El paciente llegó; no hace falta inventar una confirmación que no hubo.
 - **Por qué `ghosting` para la inasistencia desde `pendiente`.** Conserva la semántica de ADR-04 §2
@@ -465,7 +670,7 @@ aparecía "confirmado" por el profesional.
   `actor` del payload dicen cómo se materializó.
 
 **Corrección de un cierre equivocado (extensión aprobada por el usuario el 2026-10-30; se construye en
-US-07.02).** Es la **única excepción** a "de un terminal no se sale" de [ADR-04](ADR-04.md) §2, que lleva una
+US-08 desde el 2026-12-02, [E9](#e9-corrección-de-un-cierre-y-citas-sin-cerrar-pasan-a-us-08-y-se-cierran-las-a-precisar-p10-decisión-9); antes: "en US-07.02").** Es la **única excepción** a "de un terminal no se sale" de [ADR-04](ADR-04.md) §2, que lleva una
 nota que apunta aquí. Responde la deuda [DT-48](../Deudas/DT-48.md) (*"un cierre equivocado no se corrige"*):
 
 | Cierre que se corrige | El profesional elige | Estado al que pasa |
@@ -481,7 +686,12 @@ nota que apunta aquí. Responde la deuda [DT-48](../Deudas/DT-48.md) (*"un cierr
 - **La calificación usa el último desenlace** (decisión 3).
 - **Vale también para los cierres del job G1.** El usuario **no** eligió darle a G1 un margen extra antes de
   cerrar: la corrección es la salida para quien sí llegó y nadie lo marcó a tiempo.
-- **A precisar en el plan de US-07.02** (con la inclinación del `architecture-agent`):
+- **Precisado el 2026-12-02** en [E9](#e9-corrección-de-un-cierre-y-citas-sin-cerrar-pasan-a-us-08-y-se-cierran-las-a-precisar-p10-decisión-9)
+  y en el [plan US-08](../US/08-ficha-paciente.md): las cuatro inclinaciones de abajo quedan **tal cual** (7 días
+  desde el primer cierre; el tipo del desenlace nuevo con `estado_anterior` terminal; ningún hecho nuevo; el
+  `estado_anterior` del primer cierre). *Antes (2026-10-30 → 2026-12-02): "A precisar en el plan de US-07.02", con
+  esta lista:*
+- ~~**A precisar en el plan de US-07.02**~~ (con la inclinación del `architecture-agent`):
   1. *Desde cuándo corren los 7 días.* Inclinación: **desde el cierre** (el primero, para que corregir no
      alargue el plazo), no desde el `inicio` de la cita. Lee `ocurrido_en` de la bitácora: por eso
      [DT-47](../Deudas/DT-47.md) se corrige antes.
@@ -546,6 +756,13 @@ pueden reconstruir**: cada día sin ellos es un día que la calificación no pod
   clínica podría ensuciar la reputación de una persona ante todas las demás.
 
 ### 12. Forma del módulo (indicativa; los nombres exactos los fija el plan de US-07.02)
+
+> **Enmendada el 2026-12-02** ([E5](#e5-cuándo-se-calcula-al-leer-y-una-foto-cuando-cambia-el-nivel-p3-enmienda-5c-y-12),
+> [E8](#e8-módulo-riesgo-enmienda-la-decisión-12)): el riesgo de la cita vive en un módulo **`riesgo`** (no en
+> `calificacion`, que queda para US-07.04), sin suscriptor del outbox ni "dos controles", con **una** tarea del
+> planificador que guarda fotos y una tabla `evaluaciones_riesgo` de solo inserción. El lector SQL sigue
+> [ADR-17](ADR-17.md). Lo de abajo sigue valiendo para la calificación (US-07.04) y como principio (la calificación
+> no se guarda; los hechos del outbox no llevan nivel ni etiqueta; las acciones son efectos externos).
 
 ```
 src/modules/calificacion/
@@ -640,20 +857,27 @@ src/modules/calificacion/
   desde el 2026-10-30, la corrección de un cierre equivocado dentro de 7 días (decisión 9), **única excepción**
   a "de un terminal no se sale", que sigue vigente para todo lo demás (las canceladas no se corrigen).
   *Antes (2026-10-19): "De un terminal no se sale" sigue vigente, sin excepción.*
-- **Lo que sigue propuesto (US-07.02 y US-07.03) no tiene código ni contrato**, y desde el 2026-10-30 tampoco se
-  planifica: está 🚧 bloqueado, plan incluido. El único contrato nuevo es el de US-07.01, en su
-  [plan](../US/07.01-registro-hechos.md). *(Antes del 2026-10-19: "mientras este ADR siga Propuesto, nada".)*
+- **Lo que sigue propuesto (US-07.03 y US-07.04) no tiene código ni contrato.** Desde el 2026-12-02 tienen contrato
+  US-07.01 ([plan](../US/07.01-registro-hechos.md)), US-07.02 · riesgo de la cita ([plan](../US/07.02-riesgo-cita.md))
+  y la corrección de un cierre, en US-08 ([plan](../US/08-ficha-paciente.md)). *Antes (2026-10-30 → 2026-12-02): "Lo
+  que sigue propuesto (US-07.02 y US-07.03) no tiene código ni contrato, y desde el 2026-10-30 tampoco se planifica:
+  está 🚧 bloqueado, plan incluido. El único contrato nuevo es el de US-07.01". (Antes del 2026-10-19: "mientras
+  este ADR siga Propuesto, nada".)*
 - **Las decisiones de producto del 2026-10-30.** El bloqueo de ese mismo día no las revierte: siguen vigentes y
   quedan listas para cuando US-07.02 y US-07.03 se desbloqueen.
 - **El dashboard** (`GET /api/citas/hoy`, `CitaDashboardDto`) y el **portal del paciente**
-  (`VistaCitaPacienteDto`): el paciente no ve nada nuevo.
+  (`VistaCitaPacienteDto`): el paciente no ve nada nuevo. *(2026-12-02: el riesgo de la cita va por su propia ruta,
+  `GET /api/riesgo/citas`; el card del dashboard la llama aparte.)*
 - **La vía pública de [ADR-09](ADR-09.md) y el enlace de [ADR-10](ADR-10.md)**: el puntaje no los frena
   (decisión 6).
 - **Los recordatorios de [ADR-13](ADR-13.md)**: el riesgo puede pedir uno más, pero sus políticas, su cuota y su
   idempotencia se mantienen.
-- **El aislamiento por tenant**: la calificación es por clínica. Los dos controles del planificador barren todos
-  los tenants a la vista, como manda [ADR-12 §6](ADR-12.md).
-- **US-07.02 y US-07.03 quedan 🚧 bloqueadas desde el 2026-10-30**, plan incluido, y siguen fuera del MVP, en la
+- **El aislamiento por tenant**: la calificación y el riesgo son por clínica ([DT-64](../Deudas/DT-64.md) para el plan
+  clínica). La tarea de las fotos barre todos los tenants a la vista, como manda [ADR-12 §6](ADR-12.md) *(antes: "los
+  dos controles del planificador")*.
+- **(2026-12-02)** US-07.02 · riesgo de la cita se **desbloquea**; **US-07.03 sigue 🚧** y US-07.04 espera los
+  términos v2.0 ([E3](#e3-por-qué-el-riesgo-de-la-cita-se-desbloquea-y-la-calificación-no-p1-p2)). *Antes (2026-10-30
+  → 2026-12-02):* **US-07.02 y US-07.03 quedan 🚧 bloqueadas desde el 2026-10-30**, plan incluido, y siguen fuera del MVP, en la
   v2. La Fase 5 pasó a 🔶 el 2026-10-19 solo por US-07.01, y sigue así: el bloqueo no toca a US-07.01
   ([ROADMAP](../ROADMAP.md#fase-5--us-07-calificación-de-asistencia-scoring)). *Antes (2026-10-19 → 2026-10-30):
   "US-07.02 y US-07.03 siguen ⏸ en la v2".*
@@ -685,7 +909,9 @@ src/modules/calificacion/
   Resend (100 al día en el plan gratis, [ADR-13 §11](ADR-13.md)), y la meta de ~1 de cada 10 acota `alto`, no
   `medio`. Con `nuevo` = 0 (2026-10-30), el piloto, lleno de pacientes nuevos, ya no sale casi entero en `medio`.
   *Antes (2026-10-19): "`nuevo` y `regular` salen `medio`…", con `nuevo` +1.*
-- **Un cierre equivocado no se corrige hasta US-07.02** ([DT-48](../Deudas/DT-48.md)). De un terminal no se sale
+- *(2026-12-02: la corrección y la lista se separaron de US-07.02 y van en **US-08**, entrega 1, antes que el riesgo;
+  [E9](#e9-corrección-de-un-cierre-y-citas-sin-cerrar-pasan-a-us-08-y-se-cierran-las-a-precisar-p10-decisión-9).)*
+  **Un cierre equivocado no se corrige hasta US-07.02** ([DT-48](../Deudas/DT-48.md)). De un terminal no se sale
   ([ADR-04](ADR-04.md)): un "no asistió" marcado por error, o un `ghosting` del job a quien sí llegó pero nadie
   marcó antes de las 00:40, pesaría −25 durante 12 meses. **Salida decidida el 2026-10-30:** la corrección dentro
   de 7 días (decisión 9), que se construye en US-07.02, antes de que la calificación exista; sin margen extra
@@ -707,14 +933,22 @@ src/modules/calificacion/
   en el mismo release para que el dato no llegue vacío; y la guarda de la hora convierte en 409 lo que antes
   respondía 200 (el voucher ya lo bloqueaba).
 - **Un módulo más que lee directamente el esquema de otros cinco**, como `recordatorio` y como `cita` con el job
-  G1 ([DT-50](../Deudas/DT-50.md)): un cambio en esas tablas tiene que revisar su lector.
-- **La calificación lee el orden de la bitácora** (último desenlace, plazo de la corrección, "un solo hecho por
+  G1 ([DT-50](../Deudas/DT-50.md)): un cambio en esas tablas tiene que revisar su lector. *(2026-12-02: el módulo
+  `riesgo` lee cuatro —`citas`, `cambios_cita`, `recordatorios`, `enlaces_cita`—, y [ADR-17](ADR-17.md) convierte el
+  patrón en regla con inventario y test, que es la salida de DT-50.)*
+- *(2026-12-02: DT-47 se corrige en **US-08**, con `clock_timestamp()`, antes del plazo de la corrección y del
+  riesgo.)* **La calificación lee el orden de la bitácora** (último desenlace, plazo de la corrección, "un solo hecho por
   hora"), y hoy ese orden puede salir invertido con transacciones concurrentes ([DT-47](../Deudas/DT-47.md)): se
   corrige **antes de implementar US-07.02**.
 
 ---
 
 ## Preguntas abiertas y lo que queda a confirmar
+
+> **2026-12-02:** con la [enmienda](#enmienda-2026-12-02-riesgo-de-la-cita-sin-calificar-al-paciente) se cierran tres
+> de las cuatro filas "a precisar" del final de la tabla (la corrección de un cierre, los motivos de recordatorio y
+> DT-47, que pasa a US-08); la de la "hora comprometida" pasa al plan de US-07.04. La revisión legal deja de ser la
+> condición del riesgo de la cita y sigue siéndolo de la calificación y las acciones.
 
 > **2026-10-30:** el usuario respondió todas las preguntas de producto que quedaban para US-07.02, y ese mismo día
 > **bloqueó US-07.02 y US-07.03, plan incluido** (🚧), hasta que un abogado revise el
@@ -742,10 +976,11 @@ src/modules/calificacion/
 | ~~"Quién lo pidió": obligatorio u opcional~~ (decisión 10.c) | ✅ **resuelta (2026-10-19)**: opcional en la API, obligatorio en la pantalla; `paciente` automático por el enlace y al aceptar una petición de otra hora | usuario |
 | ~~Los cambios anteriores a US-07.01, sin "quién lo pidió", cuentan como del profesional~~ (decisión 10) | ✅ **resuelta (2026-10-19): sí**; vacío = profesional, a favor del paciente | usuario |
 | ~~Qué significa "reagendamiento" como origen de la cita~~ (decisión 10.b) | ✅ **resuelta (2026-10-19)**: desaparece; el origen es solo `manual` o `solicitud_publica` | usuario |
-| **Corrección de un cierre: desde cuándo corren los 7 días, el tipo en la bitácora y el hecho del outbox** (decisión 9) | **a precisar en el plan de US-07.02**. Inclinación: desde el (primer) cierre; el `tipo` del desenlace nuevo con `estado_anterior` terminal, sin valor nuevo en el enum; ningún tipo de hecho nuevo, como H8 | `architecture-agent` en el plan; el usuario lo revisa |
-| **Los motivos de recordatorio que la decisión del 2026-10-30 no nombra** (`vencido`, `rechazado`, `fusionado`, `sin_consentimiento`) **y si suma el +3 cuando falla uno de varios recordatorios de la cita** (decisión 5.b) | **a precisar en el plan de US-07.02**. Inclinación: `vencido` y `rechazado` suman (son fallas del envío, como las del sistema); `fusionado` no (otro recordatorio de la cita salió); `sin_consentimiento` hoy no ocurre (política apagada, [DT-16](../Deudas/DT-16.md)) y se decide si se prende; el +3 solo si **ningún** recordatorio para la hora vigente llegó al paciente | `architecture-agent` en el plan; el usuario lo revisa |
-| **Qué es "una hora comprometida"** (decisión 8) cuando la cita se reagendó a pedido del paciente: si la petición tardía y una falta a la hora nueva son un hecho o dos | **a precisar en el plan de US-07.02**, revisándolo contra el principio rector | usuario |
-| **Corregir [DT-47](../Deudas/DT-47.md) antes de implementar US-07.02** (orden de la bitácora) | **pendiente**; la calificación, el último desenlace y el plazo de la corrección leen ese orden. Sigue abierta, pero desde el bloqueo del 2026-10-30 **ya no es un paso inmediato**: se corrige antes de implementar US-07.02, cuando se desbloquee | usuario elige la salida; `database-agent` |
+| ~~**Corrección de un cierre: desde cuándo corren los 7 días, el tipo en la bitácora y el hecho del outbox**~~ (decisión 9) | ✅ **precisada (2026-12-02, AA)** con las cuatro inclinaciones, en US-08 ([E9](#e9-corrección-de-un-cierre-y-citas-sin-cerrar-pasan-a-us-08-y-se-cierran-las-a-precisar-p10-decisión-9)). *Antes: a precisar en el plan de US-07.02. Inclinación: desde el (primer) cierre; el `tipo` del desenlace nuevo con `estado_anterior` terminal, sin valor nuevo en el enum; ningún tipo de hecho nuevo, como H8* | `architecture-agent`; el usuario lo revisa |
+| ~~**Los motivos de recordatorio que la decisión del 2026-10-30 no nombra** y si suma el +3 cuando falla uno de varios~~ (decisión 5.b) | ✅ **precisada (2026-12-02, AA)** en [E4](#e4-señales-y-límites-de-tiempo-exactos-p1-p4): `vencido` y `rechazado` suman; `fusionado` y `sin_consentimiento` no; el +3 solo si **ningún** recordatorio de la hora vigente salió. *Antes: a precisar en el plan de US-07.02, con esa inclinación (y `sin_consentimiento` "se decide si se prende")* | `architecture-agent`; el usuario lo revisa |
+| **Qué es "una hora comprometida"** (decisión 8) cuando la cita se reagendó a pedido del paciente: si la petición tardía y una falta a la hora nueva son un hecho o dos | **a precisar en el plan de US-07.04** (calificación), revisándolo contra el principio rector · *antes: "en el plan de US-07.02"* | usuario |
+| ~~**Corregir [DT-47](../Deudas/DT-47.md) antes de implementar US-07.02**~~ (orden de la bitácora) | ✅ **decidida (2026-12-02, P10)**: `DEFAULT clock_timestamp()` en `cambios_cita.ocurrido_en` (migración `1750000023000` y ORM), en **US-08**, entrega 1; las filas viejas no se reparan. *Antes: pendiente; se corregía antes de implementar US-07.02, cuando se desbloqueara* | usuario; `database-agent` |
+| **El plazo de conservación de `evaluaciones_riesgo`** | **sin plazo**, como el resto ([DT-26](../Deudas/DT-26.md)) | usuario, con DT-26 |
 
 ---
 
@@ -768,8 +1003,15 @@ de Terminado. La de US-07.01 está en [`US/07.01-registro-hechos.md`](../US/07.0
 | **US-07.02** | 6 | `api-agent` | 🚧 módulo `calificacion`: funciones puras, suscriptor del outbox, los dos controles del planificador y las rutas del profesional; en `cita`, la corrección de un cierre dentro de 7 días (decisión 9) |
 | **US-07.02** | 7 | `testing-agent` | 🚧 los ejemplos y las situaciones típicas de este ADR como tests de tabla; el test de arquitectura de la decisión 7 |
 | **US-07.03** · acciones | 8 | `api-agent` | 🚧 las acciones: insistir (recordatorio extra por las políticas de ADR-13), la marca de `alto` para el profesional y, si el recordatorio no se pudo entregar, la acción directa al profesional (decisión 5.b) |
-| candidata, sin US ni número | — | lo decide el usuario | **lista de "citas pasadas sin cerrar"** (pregunta 2 de Q6, 2026-10-30; punto 3 de *Cómo se cierra* de [DT-30](../Deudas/DT-30.md)). No perfila a nadie: no depende de la revisión legal y **podría adelantarse** a US-07.02 |
-| calibración (sin US propia) | — | usuario | calibración con los datos del primer mes |
+| ~~candidata, sin US ni número~~ | — | ~~lo decide el usuario~~ | ~~**lista de "citas pasadas sin cerrar"**~~ → **en US-08** desde el 2026-12-02 (abajo). *Antes: candidata (pregunta 2 de Q6, 2026-10-30; punto 3 de DT-30); no perfila a nadie y podría adelantarse a US-07.02* |
+| **Enmienda (2026-12-02)** | — | `architecture-agent` | ✅ [enmienda](#enmienda-2026-12-02-riesgo-de-la-cita-sin-calificar-al-paciente), [ADR-17](ADR-17.md) (propuesto), [DT-64](../Deudas/DT-64.md), planes [US-08](../US/08-ficha-paciente.md) y [US-07.02](../US/07.02-riesgo-cita.md) |
+| **US-08** · ficha del paciente (entrega 1) | E1 | `database-agent` → `api-agent` → `testing-agent` | ⬜ DT-47 (`clock_timestamp()`), corrección de un cierre (DT-48), citas sin cerrar, DTO del historial, ficha del paciente. Contrato y orden en el [plan US-08](../US/08-ficha-paciente.md) |
+| **US-07.02** · riesgo de la cita (entrega 2) | E2 | `database-agent` → `backend-agent` → `api-agent` → `testing-agent` | ⬜ módulo `riesgo`, `evaluaciones_riesgo`, tarea de fotos, `GET /api/riesgo/citas`, `RIESGO_CITA_ACTIVO`, test de ADR-17. Contrato y orden en el [plan US-07.02](../US/07.02-riesgo-cita.md). *Sustituye a los pasos 4 a 7 de arriba, que eran de la US-07.02 anterior (calificación y riesgo)* |
+| **US-07.04** · calificación del paciente | — | usuario | ⬜ términos v2.0 y revisión legal; luego su plan |
+| calibración (sin US propia) | — | usuario | calibración con los datos del primer mes (las fotos de `evaluaciones_riesgo`) |
+
+> **Enmienda (2026-12-02).** El bloqueo de abajo queda **solo para US-07.03** (paso 8) y para la calificación, que
+> pasa a US-07.04. Los pasos 4 a 7 se reemplazan por E1 y E2 (arriba). El siguiente paso es **implementar US-08**.
 
 > **Bloqueo (2026-10-30).** Los pasos 4 a 8 (US-07.02 y US-07.03) quedan 🚧 bloqueados, **plan incluido**, hasta
 > que un abogado revise el [Contexto legal](#contexto-legal-a-validar-por-un-abogado) o el usuario decida otra
@@ -813,12 +1055,16 @@ production (`CIERRE_GHOSTING_ACTIVO=true`). Su criterio era ese, no el despliegu
 
 **Contraídas o detectadas con US-07.01** (fichadas el 2026-10-30, salvo DT-47):
 [DT-47](../Deudas/DT-47.md) — la bitácora puede quedar en orden invertido (detectada el 2026-10-19); **se corrige
-antes de implementar US-07.02**, cuando se desbloquee ·
-[DT-48](../Deudas/DT-48.md) — un cierre equivocado no se corrige (prevista 1); salida decidida el 2026-10-30, se
-construye en US-07.02 (🚧 bloqueada desde el 2026-10-30) ·
-[DT-49](../Deudas/DT-49.md) — la primera apertura la puede disparar un escáner que ejecuta la página (prevista 4) ·
+en US-08** (2026-12-02; *antes: "antes de implementar US-07.02, cuando se desbloquee"*) ·
+[DT-48](../Deudas/DT-48.md) — un cierre equivocado no se corrige (prevista 1); salida decidida el 2026-10-30, **se
+construye en US-08** (2026-12-02; *antes: "en US-07.02 (🚧 bloqueada desde el 2026-10-30)"*) ·
+[DT-49](../Deudas/DT-49.md) — la primera apertura la puede disparar un escáner que ejecuta la página (prevista 4);
+desde el 2026-12-02 se **acepta el error, sin umbral** (E4) ·
 [DT-50](../Deudas/DT-50.md) — `cita` lee con SQL el esquema de `recordatorios` y `solicitudes_cita` (nueva,
-riesgo 9 del plan de US-07.01).
+riesgo 9 del plan de US-07.01); su salida (2) queda escrita en [ADR-17](ADR-17.md) y se cierra con US-07.02.
+
+**Prevista con la enmienda (2026-12-02):** [DT-64](../Deudas/DT-64.md) — el aislamiento es solo por clínica (una
+cuenta = una clínica con un usuario); el plan clínica y el plan profesional obligan a revisar quién ve a qué paciente.
 
 **Toca:**
 [DT-13](../Deudas/DT-13.md) — las citas con `inicio` en el pasado no cuentan para el puntaje; la validación al
@@ -835,7 +1081,7 @@ decisión 8 lo resuelve en la calificación (la petición rechazada no cuenta co
 1. ~~Un cierre equivocado no se corrige y pesa 12 meses.~~ → fichada como [DT-48](../Deudas/DT-48.md) (2026-10-30).
 2. La insistencia consume la cuota de Resend (amplía [DT-36](../Deudas/DT-36.md)). Sigue prevista: es de US-07.03.
 3. Los pacientes de pocas visitas al año no salen de `nuevo` o caen a `regular` con una falta. Sigue prevista: es
-   de US-07.02.
+   de US-07.04 (*antes: "de US-07.02"*, cuando incluía la calificación).
 4. ~~La primera apertura la puede disparar un escáner que ejecuta la página.~~ → fichada como
    [DT-49](../Deudas/DT-49.md) (2026-10-30).
 
