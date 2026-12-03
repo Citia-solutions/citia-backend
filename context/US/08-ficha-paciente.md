@@ -1,8 +1,12 @@
 # Plan US-08 — Ficha del paciente, corrección de un cierre y citas sin cerrar (RF-01; entrega 1)
 
-> **Fase:** [Fase 6 — US-08](../Fases/fase-6-us08-ficha.md) · **Feature:** — (se crea al cerrar) · **Plan:** este documento · **Relacionado:** [ADR-14](../Decisions/ADR-14.md) ([enmienda E9 y E10](../Decisions/ADR-14.md#e9-corrección-de-un-cierre-y-citas-sin-cerrar-pasan-a-us-08-y-se-cierran-las-a-precisar-p10-decisión-9), decisión 9), [ADR-04](../Decisions/ADR-04.md) §2, [ADR-09](../Decisions/ADR-09.md) §3 y §6, [ADR-02](../Decisions/ADR-02.md), [ADR-07](../Decisions/ADR-07.md), [ADR-12](../Decisions/ADR-12.md) §4, [DT-15](../Deudas/DT-15.md), [DT-30](../Deudas/DT-30.md), [DT-46](../Deudas/DT-46.md), [DT-47](../Deudas/DT-47.md), [DT-48](../Deudas/DT-48.md), [DT-64](../Deudas/DT-64.md), [Q6](../PREGUNTAS-ABIERTAS.md#q6--planificador-para-el-proceso-de-cierre-dev-a--prioridad-1), [plan US-07.02](07.02-riesgo-cita.md) (entrega 2)
+> **Fase:** [Fase 6 — US-08](../Fases/fase-6-us08-ficha.md) · **Feature:** [us08-ficha-paciente](../Features/us08-ficha-paciente.md) · **Plan:** este documento · **Relacionado:** [ADR-14](../Decisions/ADR-14.md) ([enmienda E9 y E10](../Decisions/ADR-14.md#e9-corrección-de-un-cierre-y-citas-sin-cerrar-pasan-a-us-08-y-se-cierran-las-a-precisar-p10-decisión-9), decisión 9), [ADR-04](../Decisions/ADR-04.md) §2, [ADR-09](../Decisions/ADR-09.md) §3 y §6, [ADR-02](../Decisions/ADR-02.md), [ADR-07](../Decisions/ADR-07.md), [ADR-12](../Decisions/ADR-12.md) §4, [DT-15](../Deudas/DT-15.md), [DT-30](../Deudas/DT-30.md), [DT-46](../Deudas/DT-46.md), [DT-47](../Deudas/DT-47.md), [DT-48](../Deudas/DT-48.md), [DT-64](../Deudas/DT-64.md), [Q6](../PREGUNTAS-ABIERTAS.md#q6--planificador-para-el-proceso-de-cierre-dev-a--prioridad-1), [plan US-07.02](07.02-riesgo-cita.md) (entrega 2)
 
-> **Estado (2026-12-02):** 🔶 **en diseño.** Las decisiones de producto P6 a P10 son del usuario (2026-12-02) y no se
+> **Estado (2026-12-02):** 🔶 **implementada en `feature/fase6-ficha-riesgo`, sin release** (`a2bc366`, `6efc28d`,
+> `cba39c0`; frontend `b6bf759`). Definición de Terminado ✅ con la corrida completa de la rama (3016 unitarios, 400 de
+> integración y 494 e2e en verde, lint y build limpios); falta la [verificación manual](#verificación-manual-mínima) en
+> staging y production. Lo construido y las desviaciones, en la [feature](../Features/us08-ficha-paciente.md#desviaciones-del-contrato).
+> *Antes (2026-12-02, en la mañana): 🔶 en diseño.* Las decisiones de producto P6 a P10 son del usuario (2026-12-02) y no se
 > reabren; el contrato técnico lo fija este plan. Rama: `feature/fase6-ficha-riesgo` (sale de `develop`; el PR va
 > hacia `develop`). Es la **entrega 1**: va antes que el riesgo de la cita ([US-07.02](07.02-riesgo-cita.md), entrega 2),
 > que lee el orden de la bitácora que aquí se corrige.
@@ -326,11 +330,11 @@ Brief; las decisiones de pantalla son del frontend. Se despliega **después** de
 | # | Agente | Tarea | Depende de | Estado |
 |---|---|---|---|---|
 | 0 | `architecture-agent` | este plan, la enmienda de ADR-14, ADR-17 (propuesto), DT-64, notas en DT-47, DT-48, DT-15, ROADMAP y Fases | — | ✅ 2026-12-02 |
-| 1 | `database-agent` | migración `1750000023000` + ORM de `ocurrido_en`; `primerCierre`; `buscarSinCerrar`; puerto y adaptador `LectorHistorialPaciente`; sus specs | 0 (y la aprobación del usuario) | ⬜ |
-| 2 | `api-agent` | dominio de la corrección (`corregirCierre`, `accionesPermitidas`, error nuevo); `CitasService` (corrección, detalle, historial, sin cerrar); `FichaPacienteService` y su controller; DTO; `CitaModule`; `CLAUDE.md` de `cita` y `paciente` | 1 | ⬜ |
-| 3 | `testing-agent` | la [Definición de Terminado](#definición-de-terminado) | 1–2 | ⬜ |
-| 4 | `architecture-agent` | cierre de docs: feature nueva, DT-47 y DT-48 cerradas, ROADMAP, Fases, TRAZABILIDAD | 3 y el release | ⬜ |
-| F | frontend | la sección [Frontend](#frontend-citia-frontend-en-vue) | 0 (en paralelo a 1–2) | sin registrar en este repo |
+| 1 | `database-agent` | migración `1750000023000` + ORM de `ocurrido_en`; `primerCierre`; `buscarSinCerrar`; puerto y adaptador `LectorHistorialPaciente`; sus specs | 0 (y la aprobación del usuario) | ✅ 2026-12-02 (`a2bc366`) |
+| 2 | `api-agent` | dominio de la corrección (`corregirCierre`, `accionesPermitidas`, error nuevo); `CitasService` (corrección, detalle, historial, sin cerrar); `FichaPacienteService` y su controller; DTO; `CitaModule`; `CLAUDE.md` de `cita` y `paciente` | 1 | ✅ 2026-12-02 (`6efc28d`) |
+| 3 | `testing-agent` | la [Definición de Terminado](#definición-de-terminado) | 1–2 | ✅ 2026-12-02 (`cba39c0`) |
+| 4 | `architecture-agent` | cierre de docs: feature nueva, DT-47 y DT-48 cerradas, ROADMAP, Fases, TRAZABILIDAD | 3 y el release | 🔶 2026-12-02: feature, TRAZABILIDAD (filas 161–170), ROADMAP y Fases; DT-47 y DT-48 **resueltas en código**, se cierran con el release |
+| F | frontend | la sección [Frontend](#frontend-citia-frontend-en-vue) | 0 (en paralelo a 1–2) | ✅ 2026-12-02 (citia-frontend `b6bf759`; solo `npm run build` y el navegador con respuestas simuladas) |
 
 > **E2e solo con autorización del usuario.** El usuario autorizó correrlas **al final** de esta entrega (2026-12-02);
 > lint, unit e integración, siempre.
@@ -339,62 +343,67 @@ Brief; las decisiones de pantalla son del frontend. Se despliega **después** de
 
 ## Definición de Terminado
 
+> **2026-12-02: ✅ en la rama** (`cba39c0` y la corrida completa sobre `aea5103`). Detalle por archivo en la
+> [feature](../Features/us08-ficha-paciente.md#tests-y-verificación).
+
 Rutas relativas a `src/` salvo las de `test/`.
 
 **Dominio (unitarios)**
 
-- [ ] `modules/cita/domain/cita.entity.spec.ts`: corrección `asistio → no_asistio` con primer cierre desde `confirmada`
+- [x] `modules/cita/domain/cita.entity.spec.ts`: corrección `asistio → no_asistio` con primer cierre desde `confirmada`
       → `no_asistio`, desde `pendiente` → `ghosting`; `ghosting` (de G1 o del profesional) → `asistio`; `no_asistio` →
       `asistio`; al mismo desenlace → 409; `cancelada`, `pendiente`, `confirmada` → 409; sin primer cierre → 409.
       **Bordes con reloj inyectado:** `primerCierre + 7 días − 1 ms` → corrige; `+ 7 días` exactos → `PlazoCorreccionVencidoError`;
       una segunda corrección dentro del plazo no lo alarga (se mide desde el primer cierre).
-- [ ] `accionesPermitidas(ahora, cierre)`: `corregirCierre` solo en terminales no canceladas y dentro del plazo; sin
+- [x] `accionesPermitidas(ahora, cierre)`: `corregirCierre` solo en terminales no canceladas y dentro del plazo; sin
       `cierre`, igual que hoy (los casos de US-07.01 siguen en verde).
 
 **Aplicación y rutas (unitarios)**
 
-- [ ] `modules/cita/application/citas.service.spec.ts`: `corregirCierre` escribe una fila con el tipo del destino,
+- [x] `modules/cita/application/citas.service.spec.ts`: `corregirCierre` escribe una fila con el tipo del destino,
       `estado_anterior` terminal, actor `profesional`, el motivo, y publica `CitaAsistida` o `CitaNoAsistida` (ningún hecho
       nuevo), todo en el mismo `tx`; `detalle` trae `corregibleHasta` y la acción; `sinCerrar` pasa usuario, tenant, el
       reloj y 100.
-- [ ] `modules/cita/application/ficha-paciente.service.spec.ts`: paciente de otro tenant → 404; `desde = ahora − 365 días`
+- [x] `modules/cita/application/ficha-paciente.service.spec.ts`: paciente de otro tenant → 404; `desde = ahora − 365 días`
       con reloj inyectado; `pagina` → offset; DTO sin `consentimiento` ni `tenantId`.
-- [ ] `modules/cita/presentation/*.spec.ts`: errores a su código (409 con el mensaje fijo del plazo; 404; 400 de
+- [x] `modules/cita/presentation/*.spec.ts`: errores a su código (409 con el mensaje fijo del plazo; 404; 400 de
       `desenlace`, `pagina` 0, `pagina` 'x', `motivo` de 301); `sin-cerrar` no se lee como `:id`; `CambioCitaDto` sin
       `tenantId`, `actorId` ni `citaId`, y con `correccion`.
-- [ ] `arquitectura.spec.ts` en verde.
+- [x] `arquitectura.spec.ts` en verde.
 
 **Integración (Postgres)**
 
-- [ ] `database/integration/migraciones-us08.integration.spec.ts` (nuevo, patrón de las anteriores): todo el historial en
+- [x] `database/integration/migraciones-us08.integration.spec.ts` (nuevo, patrón de las anteriores): todo el historial en
       un lote; el default de `ocurrido_en` es `clock_timestamp()`; el `down` vuelve a `now()` y sube otra vez.
-- [ ] **DT-47:** el escenario de la deuda en `portal-paciente/integration/portal-paciente-concurrencia.integration.spec.ts`
+- [x] **DT-47:** el escenario de la deuda en `portal-paciente/integration/portal-paciente-concurrencia.integration.spec.ts`
       (la bandeja espera el bloqueo mientras el profesional confirma) deja `confirmada` **antes** que `reagendada`, y
       `confirmadaPor` ya no se equivoca. Dos cambios en la misma transacción quedan con `ocurrido_en` distintos y en
       orden.
-- [ ] `modules/cita/integration/ficha-paciente.integration.spec.ts` (nuevo): los dos contadores con datos reales —un
+- [x] `modules/cita/integration/ficha-paciente.integration.spec.ts` (nuevo): los dos contadores con datos reales —un
       `reagendada` con `pedido_por` vacío **no** cuenta; uno `profesional` no cuenta; uno `paciente` de hace 366 días no
       cuenta; un `ghosting` corregido a `asistio` no cuenta; un `no_asistio` no cuenta; otro tenant no cuenta—; la página
       2 trae las siguientes 20 y el `total`.
-- [ ] `modules/cita/integration/correccion-cierre.integration.spec.ts` (nuevo): corregir un cierre de G1 (actor
+- [x] `modules/cita/integration/correccion-cierre.integration.spec.ts` (nuevo): corregir un cierre de G1 (actor
       `sistema`) a `asistio`; la bitácora queda append-only (la fila original intacta); el hecho en `eventos_salida`; los
       suscriptores de recordatorios y solicitudes no hacen nada con la cita terminal.
-- [ ] `buscarSinCerrar`: solo `pendiente|confirmada` con `inicio ≤ ahora`, del usuario y tenant, orden y tope.
+- [x] `buscarSinCerrar`: solo `pendiente|confirmada` con `inicio ≤ ahora`, del usuario y tenant, orden y tope.
 
 **E2e (`test/`, con BD, al final y con la autorización del usuario)**
 
-- [ ] `test/ficha-paciente.e2e-spec.ts` (nuevo): `GET /api/pacientes/:id` 200 con los contadores; otro tenant → 404;
+- [x] `test/ficha-paciente.e2e-spec.ts` (nuevo): `GET /api/pacientes/:id` 200 con los contadores; otro tenant → 404;
       UUID malo → 400; sin token → 401; `GET /api/pacientes/:id/citas?pagina=2`.
-- [ ] `test/corregir-cierre.e2e-spec.ts` (nuevo): marcar inasistencia y corregir a asistió → 200; el voucher trae
+- [x] `test/corregir-cierre.e2e-spec.ts` (nuevo): marcar inasistencia y corregir a asistió → 200; el voucher trae
       `corregibleHasta`; mover el primer cierre 8 días atrás por SQL → 409 con el mensaje; una cancelada → 409.
-- [ ] `test/citas-sin-cerrar.e2e-spec.ts` (nuevo) y la e2e del historial con el DTO nuevo.
-- [ ] Las e2e existentes de `citas` y `pacientes`, en verde (el `PATCH /pacientes/:id` sigue en `paciente`).
+- [x] `test/citas-sin-cerrar.e2e-spec.ts` (nuevo) y la e2e del historial con el DTO nuevo.
+- [x] Las e2e existentes de `citas` y `pacientes`, en verde (el `PATCH /pacientes/:id` sigue en `paciente`).
 
 **Calidad**
 
-- [ ] `npm run lint`, `npm test`, `npm run test:integration` y, al final, `npm run test:e2e` en verde.
+- [x] `npm run lint`, `npm test`, `npm run test:integration` y, al final, `npm run test:e2e` en verde.
 
 ### Verificación manual mínima
+
+> **Pendiente** (ninguna hecha al 2026-12-02).
 
 *En staging:*
 

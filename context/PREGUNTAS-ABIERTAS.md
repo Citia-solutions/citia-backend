@@ -1,8 +1,9 @@
 # Preguntas abiertas — reparto por rol
 
-Diecinueve preguntas: las **once que bloqueaban el MVP** (Q1–Q11) y ocho que aparecieron después —cuatro
-de la implementación de la Fase 2 (Q12–Q15), dos de seguridad para el arquitecto (Q16 y Q17) y dos del diseño de
-la Fase 7 (Q18 y Q19)—. Aquí están
+Veinticuatro preguntas: las **once que bloqueaban el MVP** (Q1–Q11) y trece que aparecieron después —cuatro
+de la implementación de la Fase 2 (Q12–Q15), dos de seguridad para el arquitecto (Q16 y Q17), dos del diseño de
+la Fase 7 (Q18 y Q19) y cinco de la implementación de la Fase 6 y US-07.02 (Q20–Q24)—. *(Antes del 2026-12-02:
+"Diecinueve preguntas … y ocho que aparecieron después".)* Aquí están
 reformuladas **en el lenguaje de quien puede responderlas**, con el entregable que se espera de cada una.
 
 > **Estado (2026-10-18):** respondidas **Q1** (A), **Q4**, **Q11** (**B**, 2026-10-14; antes C) y **Q6** en
@@ -36,6 +37,11 @@ reformuladas **en el lenguaje de quien puede responderlas**, con el entregable q
 > Q18 y Q19** ([sección propia](#fase-7--decisiones-pendientes-del-diseño-2026-10-31)); ninguna bloquea la
 > construcción. Y fija, para el cambio de contraseña, la parte de revocación de **Q7**
 > ([nota](#q7--renovación-y-revocación-de-sesión-bloqueado-hasta-que-el-arquitecto-defina-el-requisito)).
+>
+> **2026-12-02:** la implementación de la [Fase 6](Fases/fase-6-us08-ficha.md) (US-08) y de US-07.02, en la rama
+> `feature/fase6-ficha-riesgo`, deja **cinco preguntas para el usuario, Q20 a Q24**
+> ([sección propia](#fase-6-y-us-0702--decisiones-pendientes-tras-implementar-2026-12-02)). Ninguna bloquea el PR: el
+> código tiene un valor provisional para cada una. Q20 (aceptar ADR-17) conviene responderla antes del release.
 
 **Equipo:** 1 I+D · 2 desarrolladores · el arquitecto decide el diseño y los requisitos de seguridad.
 
@@ -67,12 +73,17 @@ se compromete, y los desarrolladores eligen el mecanismo que cumpla ese requisit
 | 15 | ¿Cuándo reinicia Resend la cuota mensual del plan gratis? | **desarrolladores** (verificar con el proveedor) | nada hoy; afina el contador ([DT-36](Deudas/DT-36.md)) |
 | 16 | Modelo de amenazas de la vía pública | **arquitecto** | nada hoy (la vía pública ya está construida); afina DT-18, DT-23 y DT-28 · el límite de tasa de la ruta pública ya quedó fijado en la Fase 3 (2026-10-14) y está en producción (2026-10-17) |
 | 17 | Manejo de datos de salud y retención | **arquitecto** | DT-26 |
-| 18 | Nombre legible del plan `free` | **usuario** (producto) | nada; el código usa *"Plan piloto"* mientras tanto |
-| 19 | Casilla de soporte y su proveedor | **usuario** | que los mensajes a soporte salgan en production (sin la casilla, esperan guardados) |
+| 18 | Nombre legible del plan `free` | **usuario** (producto) | ✅ **respondida (2026-11-14): A**, *Plan piloto* |
+| 19 | Casilla de soporte y su proveedor | **usuario** | ✅ **respondida (2026-11-14): A** · hecha el 2026-11-17 · *antes: que los mensajes a soporte salgan en production* |
+| 20 | ¿Se acepta ADR-17 (lectores SQL de solo lectura)? | **usuario** (el arquitecto propone) | nada en el código (ya está implementado); el estado del ADR y el cierre de DT-50 |
+| 21 | ¿El contacto se edita también desde la ficha? | **usuario** (producto) | nada; hoy se edita desde el voucher |
+| 22 | Textos de motivos y sugerencias del riesgo | **usuario** (copy) | nada; el frontend usa los del plan |
+| 23 | ¿La marca de riesgo va también en `/agenda` y en el historial? | **usuario** (producto) | nada; hoy va en *Citas de hoy* y en el voucher |
+| 24 | ¿Se crea ya el índice de citas por paciente? | **usuario** → `database-agent` | nada hoy; [DT-66](Deudas/DT-66.md) |
 
 ### Por fase del roadmap
 
-*(2026-09-30; Q12–Q15 el 2026-10-04; Q16 y Q17 el 2026-10-11; Q11 y Q6 el 2026-10-14; Q8 el 2026-10-18; Q18 y Q19 el 2026-10-31.)* A qué fase de construcción ([`Fases/`](Fases/README.md)) toca cada pregunta. Las que no
+*(2026-09-30; Q12–Q15 el 2026-10-04; Q16 y Q17 el 2026-10-11; Q11 y Q6 el 2026-10-14; Q8 el 2026-10-18; Q18 y Q19 el 2026-10-31; Q20–Q24 el 2026-12-02.)* A qué fase de construcción ([`Fases/`](Fases/README.md)) toca cada pregunta. Las que no
 tienen fase son de producto o de modelo de negocio.
 
 | Fase | Preguntas |
@@ -82,7 +93,8 @@ tienen fase son de producto o de modelo de negocio.
 | [Fase 1 — US-02](Fases/fase-1-us02-gestion-citas.md) | Q4 ✅ · Q11 ✅ C (en la Fase 1; en la Fase 3 pasó a B) · Q8 (la ruta pública ya usa el slug; falta el login) · Q9 (disponibilidad) · Q16 · Q17 |
 | [Fase 2 — US-03](Fases/fase-2-us03-recordatorios.md) | Q1 ✅ A · Q6 ✅ (mecanismo) · Q12, Q13, Q14, Q15 (2026-10-04) |
 | [Fase 3 — US-04](Fases/fase-3-us04-respuesta-paciente.md) | Q11 ✅ **B** (2026-10-14), con la seguridad del enlace (S1–S3 y límite de tasa) · Q6 pregunta 1 ✅ (regla G1) · en producción desde el 2026-10-17 |
-| [Fase 5 — US-07](Fases/fase-5-us07-scoring.md) | Q6 ✅ (pregunta 2 del job de cierre, respondida el 2026-10-30; la 1 la resolvió G1) |
+| [Fase 5 — US-07](Fases/fase-5-us07-scoring.md) | Q6 ✅ (pregunta 2 del job de cierre, respondida el 2026-10-30; la 1 la resolvió G1) · Q20 (ADR-17), Q22 y Q23 (US-07.02, 2026-12-02) |
+| [Fase 6 — US-08](Fases/fase-6-us08-ficha.md) | Q6 pregunta 2 ✅ (la lista de citas sin cerrar se construye aquí) · Q21 y Q24 (2026-12-02) |
 | [Fase 7 — US-10](Fases/fase-7-us10-perfil.md) | Q18 y Q19 (2026-10-31) · Q7 (la revocación al cambiar la contraseña, fijada en el diseño) · Q2 (por eso la suscripción es de lectura) |
 | sin fase | Q2 (prepago) · Q3 (agenda de la organización) · Q10 (validación, [etapa 1 del producto](Descripcion/fase-1-validacion.md)) |
 
@@ -557,6 +569,97 @@ de incidentes ([DT-56](Deudas/DT-56.md)).
 > está en production desde el deploy de las 11:48 (antes de él, el arranque seguía dejando `soporte.sin_destino`), y un
 > mensaje enviado desde *Contactar soporte* llegó a la casilla. Fue **un día después** del release de US-11, que ya publicaba la dirección
 > ([ADR-16 § nota de la decisión 10](Decisions/ADR-16.md#nota-2026-11-20-cómo-se-cumplió-la-decisión-10)).
+
+---
+
+## Fase 6 y US-07.02 — decisiones pendientes tras implementar (2026-12-02)
+
+Salieron al implementar la [Fase 6](Fases/fase-6-us08-ficha.md) (US-08 reducida,
+[feature](Features/us08-ficha-paciente.md)) y US-07.02 · riesgo de la cita
+([feature](Features/us0702-riesgo-cita.md)), en la rama `feature/fase6-ficha-riesgo`, sin release. **Ninguna bloquea el
+PR**: el código tiene un valor provisional para cada una. Las responde el **usuario**; el arquitecto deja opciones e
+inclinación. Las decisiones (AA) de los planes (F1–F7 de US-08 y R1–R9 de US-07.02) siguen además pendientes de su
+revisión, en cada plan.
+
+### Q20 — Aceptar ADR-17
+
+[ADR-17](Decisions/ADR-17.md) (un módulo puede leer tablas de otro con su propio SQL solo si lee, columnas nombradas,
+filtra por tenant, está en un `sql-*.ts`, declarado en el inventario y con prueba de integración) está **propuesto** y,
+desde el 2026-12-02, **implementado**: `src/lectores-sql.spec.ts` está en verde con **cinco** lectores (los cuatro
+previstos y el de la ficha de US-08, sin tablas ajenas) y dos reglas más estrictas que el ADR
+([notas de implementación](Decisions/ADR-17.md#notas-de-implementación-2026-12-02)). Implementarlo no lo acepta.
+
+- **A.** Aceptarlo como está, con sus notas de implementación.
+- **B.** Aceptarlo con cambios (por ejemplo, que el test vigile también columnas, no solo tablas).
+- **C.** No aceptarlo y volver a la salida 1 de [DT-50](Deudas/DT-50.md): que cada módulo dueño publique una consulta
+  de solo lectura (más imports entre módulos y riesgo de ciclos).
+
+*Inclinación:* **A**. El test ya corre y no cambió ningún lector existente; B se puede hacer después sin reabrir la
+decisión.
+
+**Entregable:** A, B (con el cambio) o C. Con A, el ADR pasa a *Aceptado* y [DT-50](Deudas/DT-50.md) se cierra con el
+release.
+
+### Q21 — Editar el contacto desde la ficha
+
+El plan US-08 pedía en la ficha "contacto (con el editar contacto que ya existe)". El frontend lo dejó **en el
+voucher**: el formulario vive en el feature `gestionar-cita` y un feature no importa de otro; la ficha muestra el
+contacto e indica que se edita desde la cita. La ruta (`PATCH /api/pacientes/:id`) es la misma en los dos casos.
+
+- **A.** Dejarlo así: se edita desde el voucher.
+- **B.** Moverlo a una capa común del frontend y ofrecerlo también en la ficha (un cambio solo del frontend).
+
+*Inclinación:* **A** mientras a la ficha solo se entre desde el voucher; **B** cuando llegue la lista de pacientes
+([DT-15](Deudas/DT-15.md)), que hará de la ficha un punto de entrada propio.
+
+**Entregable:** A o B.
+
+### Q22 — Textos de motivos y sugerencias del riesgo
+
+El backend manda **códigos** (`reserva_lejana`, `sin_confirmar`, `llamar_o_sobrecupo`, …) y el frontend pone el texto.
+Hoy usa los textos del [plan US-07.02 § Frontend](US/07.02-riesgo-cita.md#frontend-citia-frontend-en-vue) (*"Reservada
+con más de 14 días de anticipación"*, *"El recordatorio no llegó"*, *"Considera llamar o hacer sobrecupo"*, …) y, para el
+nivel bajo, *En orden*. Durante la implementación el orquestador propuso una redacción distinta.
+
+- **A.** Los del plan (los de hoy).
+- **B.** Los que propuso el orquestador.
+- **C.** Otros del usuario.
+
+*Inclinación:* **A** hasta la verificación manual en staging, donde se leen en pantalla; cualquiera respeta "citas en
+riesgo, nunca pacientes con riesgo". Cambiarlos es un archivo del frontend (`src/entities/riesgo/model/presentacion.ts`),
+sin tocar el backend.
+
+**Entregable:** la tabla de textos (código → texto), si no es A.
+
+### Q23 — Marca de riesgo en la agenda y en el historial
+
+La marca (solo medio y alto) va en *Citas de hoy* y en el voucher, como pidió el usuario (P4). No va en `/agenda` ni en
+el historial de la ficha.
+
+- **A.** Dejarla así.
+- **B.** Sumarla a `/agenda` (solo citas futuras de los próximos 8 días, el tope de la ruta).
+- **C.** Sumarla también al historial de la ficha.
+
+*Inclinación:* **A** durante la calibración del primer mes (si `medio` sale en casi todas, la marca se vuelve ruido);
+después, **B**. **C no**: en la ficha la marca queda junto al nombre y a los contadores de la persona y se lee como
+"paciente con riesgo", justo lo que [ADR-14](Decisions/ADR-14.md) (E7, E10) separa; además el historial es casi todo
+pasado, y una cita pasada no tiene riesgo.
+
+**Entregable:** A, B o C.
+
+### Q24 — Índice de citas por paciente
+
+La ficha lee `citas` por `paciente_id` y el barrido de la foto del riesgo recorre las citas futuras de toda la
+plataforma; ninguno tiene un índice propio ([DT-66](Deudas/DT-66.md)). Con el piloto no se nota.
+
+- **A.** Crear ya `(tenant_id, paciente_id, inicio DESC)` con una migración aditiva, en esta misma rama o justo después
+  del release (la tabla es chica: se crea al instante).
+- **B.** Esperar a que haya volumen y decidir con un `EXPLAIN` en production.
+
+*Inclinación:* **A** para la ficha (barato hoy, más caro después, cuando haya que usar `CONCURRENTLY`); **B** para el
+barrido del riesgo, que necesita además cambiar la consulta para usar un índice parcial.
+
+**Entregable:** A o B (para cada consulta).
 
 ---
 

@@ -291,6 +291,25 @@ Migraciones `1750000015000` a `1750000018000`, aditivas y con `down`. Plan:
 - **Logs solo con ids, conteos y fechas**; nunca datos del paciente. `ejecutarCierre()` es público
   (pruebas y prueba manual).
 
+## Quién lee mis tablas (ADR-17, regla 6)
+
+Otros módulos leen tablas de `cita` con su propio SQL, **solo lectura**, sin importar `CitaModule`. Están en el
+inventario de `src/lectores-sql.spec.ts` ([ADR-17](../../../context/Decisions/ADR-17.md), propuesto). Cambiar una
+columna o un valor de abajo obliga a revisar ese lector y su prueba de integración.
+
+| Lector | Módulo | Tablas de `cita` y lo que usa |
+|---|---|---|
+| `recordatorio/infrastructure/persistence/sql-lector-citas.ts` | `recordatorio` (ADR-13 §1) | `citas`: `id`, `tenant_id`, `usuario_id`, `paciente_id`, `inicio`, `estado`, para planificar y reconciliar recordatorios (además lee `pacientes`, `usuarios` y `tenants`, que no son de `cita`) |
+| `riesgo/infrastructure/persistence/sql-lector-senales.ts` | `riesgo` (US-07.02) | `citas`: `id`, `tenant_id`, `usuario_id`, `inicio`, `estado` (`pendiente`/`confirmada` por `::text`), `creado_en` · `cambios_cita`: `cita_id`, `tenant_id`, `tipo` (`creada`, `reagendada`), `pedido_por` (`paciente`), `ocurrido_en`, `id` · `enlaces_cita`: `cita_id`, `tenant_id`, `primera_apertura_en`. Prueba: `riesgo/integration/lector-senales.integration.spec.ts` |
+
+- **Lo que lee `riesgo` depende del orden de la bitácora** (`max(ocurrido_en)` de `creada|reagendada` es la reserva):
+  `clock_timestamp()` (DT-47) es parte del contrato. Un tipo de cambio nuevo, renombrar `pedido_por` o cambiar el
+  significado de `primera_apertura_en` obliga a revisar `sql-lector-senales.ts` y las reglas de `riesgo/domain/reglas/`.
+- **Lo que `cita` lee de otros** (el otro sentido): `sql-candidatas-ghosting.ts` (job G1) lee `recordatorios` y
+  `solicitudes_cita` (ver "Esquema de US-07.01"). `sql-lector-historial-paciente.ts` (la ficha) solo lee tablas propias
+  y está en el inventario con cero tablas ajenas.
+- Un lector nuevo de estas tablas se declara en el inventario y en esta tabla.
+
 ## Tests
 
 - Unitarios junto a cada archivo. `application/` no importa `infrastructure/` (ni en los specs:

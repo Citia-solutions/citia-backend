@@ -10,8 +10,8 @@
 |---|---|
 | **Objetivo** | Que el profesional vea la **ficha de un paciente** desde su cita —contacto, dos contadores de los últimos 12 meses e historial de citas— y que el registro de asistencia sea confiable: corregir un cierre equivocado y ver las citas pasadas sin cerrar (RF-01). |
 | **Entregable** | **Reducido** por decisión del usuario (2026-12-02, P7): ficha **sin notas y sin lista de pacientes**. *Antes: "el profesional gestiona y sigue a sus pacientes con notas e historial" (ROADMAP).* |
-| **Estado** | 🔶 **en diseño desde el 2026-12-02**: decisiones del usuario P6 a P10, contrato en el plan [US-08](../US/08-ficha-paciente.md), diseño en la [enmienda de ADR-14](../Decisions/ADR-14.md#enmienda-2026-12-02-riesgo-de-la-cita-sin-calificar-al-paciente) (E9, E10, E11). Sin implementar. Es la **entrega 1** de la rama `feature/fase6-ficha-riesgo`; la entrega 2 es US-07.02 · riesgo de la cita ([Fase 5](fase-5-us07-scoring.md)). *Antes (hasta el 2026-12-02): 🔶 solo `POST /api/pacientes` (Fase 0, sin consumidor) y `PATCH /api/pacientes/:id` (Fase 2).* |
-| **Fechas** | decisiones y diseño: 2026-12-02. |
+| **Estado** | 🔶 **implementada en `feature/fase6-ficha-riesgo`, sin release** (2026-12-02): feature [us08-ficha-paciente](../Features/us08-ficha-paciente.md); unitarios, integración y e2e en verde (corrida completa de la rama: 3016, 400 y 494); frontend `b6bf759`; **falta** el PR a `develop`, la verificación manual en staging y production y el release. *Antes (2026-12-02, en la mañana): 🔶 en diseño*: decisiones del usuario P6 a P10, contrato en el plan [US-08](../US/08-ficha-paciente.md), diseño en la [enmienda de ADR-14](../Decisions/ADR-14.md#enmienda-2026-12-02-riesgo-de-la-cita-sin-calificar-al-paciente) (E9, E10, E11). Es la **entrega 1** de la rama `feature/fase6-ficha-riesgo`; la entrega 2 es US-07.02 · riesgo de la cita ([Fase 5](fase-5-us07-scoring.md)). *Antes (hasta el 2026-12-02): 🔶 solo `POST /api/pacientes` (Fase 0, sin consumidor) y `PATCH /api/pacientes/:id` (Fase 2).* |
+| **Fechas** | decisiones y diseño: 2026-12-02 · implementación y tests en la rama: 2026-12-02 (16:45 → 21:19). |
 | **Historia** | US-08, con plan propio en [US/08-ficha-paciente.md](../US/08-ficha-paciente.md). Trae piezas que eran de US-07.02 (la corrección de un cierre y la lista de citas sin cerrar) y la corrección de [DT-47](../Deudas/DT-47.md). |
 | **Rama** | `feature/fase6-ficha-riesgo` (backend), desde `develop`. |
 | **Depende de** | [Fase 1](fase-1-us02-gestion-citas.md) (citas y bitácora) y **US-07.01** ([Fase 5](fase-5-us07-scoring.md): `pedido_por`, cierre `ghosting`). **Ya no** depende de US-07.02: la ficha no muestra calificación. *Antes: "Fase 1 y Fase 5 (US-07)".* |
@@ -35,6 +35,8 @@
 
 ## Orden de lectura
 
+0. **[Feature us08-ficha-paciente](../Features/us08-ficha-paciente.md)** — lo que existe en el código de la rama, sus
+   desviaciones del contrato, las pruebas y el orden de despliegue.
 1. **[Plan US-08](../US/08-ficha-paciente.md)** — el contrato: decisiones, esquema, rutas, DTO, orden por agente,
    Definición de Terminado y verificación manual.
 2. **[ADR-14, enmienda del 2026-12-02](../Decisions/ADR-14.md#enmienda-2026-12-02-riesgo-de-la-cita-sin-calificar-al-paciente)**
@@ -58,16 +60,17 @@
 
 | Tipo | Documento | Estado |
 |---|---|---|
-| Plan | [US-08 · ficha del paciente](../US/08-ficha-paciente.md) | 🔶 en diseño (2026-12-02) |
-| Feature | — | se crea al cerrar |
-| Commits | rama `feature/fase6-ficha-riesgo` | sin filas en la [TRAZABILIDAD](../TRAZABILIDAD.md) todavía |
+| Plan | [US-08 · ficha del paciente](../US/08-ficha-paciente.md) | ✅ Definición de Terminado en la rama (2026-12-02) · *antes: 🔶 en diseño* |
+| Feature | [us08-ficha-paciente](../Features/us08-ficha-paciente.md) | 🔶 implementada, sin release (2026-12-02) · *antes: se crea al cerrar* |
+| Commits | rama `feature/fase6-ficha-riesgo`: `b9c24e3` (diseño), `a2bc366`, `6efc28d`, `cba39c0`; frontend `b6bf759` | filas 161, 162, 164, 167 y 169 de la [TRAZABILIDAD](../TRAZABILIDAD.md) · *antes: sin filas* |
 
 ## Deudas
 
 | Deuda | Relación |
 |---|---|
-| [DT-47](../Deudas/DT-47.md) | **se cierra** aquí (`clock_timestamp()`), con la prueba de su escenario en verde |
-| [DT-48](../Deudas/DT-48.md) | **se cierra** aquí (corrección en 7 días) |
+| [DT-47](../Deudas/DT-47.md) | 🟢 **resuelta en código** en la rama (`clock_timestamp()`, su escenario en verde con caso de control); se cierra con el release |
+| [DT-48](../Deudas/DT-48.md) | 🟢 **resuelta en código** en la rama (corrección en 7 días); se cierra con el release |
+| [DT-66](../Deudas/DT-66.md) | **nueva** (detectada al implementar): la ficha lee `citas` por paciente sin un índice propio ([Q24](../PREGUNTAS-ABIERTAS.md#q24--índice-de-citas-por-paciente)) |
 | [DT-64](../Deudas/DT-64.md) | **nueva, prevista**: el aislamiento es solo por clínica; el plan clínica y el plan profesional obligan a revisarlo |
 | [DT-15](../Deudas/DT-15.md) | sigue abierta: a la ficha se entra desde el voucher; no hay lista ni búsqueda |
 | [DT-30](../Deudas/DT-30.md) | la lista de citas sin cerrar es su punto 3 |
@@ -78,11 +81,20 @@
 
 - [Q6](../PREGUNTAS-ABIERTAS.md#q6--planificador-para-el-proceso-de-cierre-dev-a--prioridad-1), pregunta 2 — la lista de
   citas pasadas sin cerrar, que aquí se construye.
+- [Q21](../PREGUNTAS-ABIERTAS.md#q21--editar-el-contacto-desde-la-ficha) — editar el contacto desde la ficha (hoy, desde
+  el voucher) · [Q24](../PREGUNTAS-ABIERTAS.md#q24--índice-de-citas-por-paciente) — el índice de citas por paciente
+  (2026-12-02, tras implementar).
 
 ## Contraparte en el frontend
 
 *Ver paciente* en el voucher, la página de la ficha, *Corregir* en el voucher con la fecha límite y la lista de citas sin
 cerrar. Brief en el [plan § Frontend](../US/08-ficha-paciente.md#frontend-citia-frontend-en-vue).
+
+**Implementado (2026-12-02):** citia-frontend `b6bf759`, en su rama `feature/fase6-ficha-riesgo`; su documentación, en
+`citia-frontend/context/Features/ficha-paciente.md`. La card *Citas pasadas sin cerrar* va en el Resumen y solo aparece
+si hay alguna; el contacto se sigue editando desde el voucher ([Q21](../PREGUNTAS-ABIERTAS.md#q21--editar-el-contacto-desde-la-ficha)).
+Probado solo con `npm run build` y en el navegador con respuestas simuladas. **Se despliega después del backend**
+([feature § Orden de despliegue](../Features/us08-ficha-paciente.md#orden-de-despliegue)).
 
 ## Depende de / desbloquea
 

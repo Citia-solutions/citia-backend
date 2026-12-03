@@ -7,7 +7,8 @@ por su fase en [`../Fases/`](../Fases/README.md).
 
 *(Estados actualizados el 2026-10-07; la Fase 3, el 2026-10-18, tras su release del 2026-10-17; la Fase 7, el
 2026-11-01, tras su release de ese día; US-07.01, el 2026-11-14, al cerrarla; US-11, el 2026-11-14, implementada en
-su rama, sin release, y el 2026-11-20, en producción desde el 2026-11-16 y verificada.)*
+su rama, sin release, y el 2026-11-20, en producción desde el 2026-11-16 y verificada; US-08 y US-07.02, el 2026-12-02,
+implementadas en `feature/fase6-ficha-riesgo`, sin release.)*
 
 ## Implementadas
 
@@ -23,6 +24,8 @@ su rama, sin release, y el 2026-11-20, en producción desde el 2026-11-16 y veri
 | [us0701-registro-hechos](us0701-registro-hechos.md) | US-07.01 · primera parte de US-07 (RF-08): asistencia sobre citas `pendiente` con la guarda de la hora, quién pidió cada cancelación o reagendamiento, origen de la cita, primera apertura del enlace y job G1 de cierre por `ghosting` | ✅ **Cerrada** (2026-11-14; pruebas manuales completas el 2026-11-01) · en producción desde 2026-10-20 · job G1 prendido desde 2026-10-27 · la calificación (US-07.02) 🚧 bloqueada | [Fase 5](../Fases/fase-5-us07-scoring.md) | **14**,04 (extendido),12,10,09,07,02 | `1545ad7`,`f123617`,`8a7953b` (release `313a506`) |
 | [us10-perfil-cuenta](us10-perfil-cuenta.md) | US-10 · RF-04: perfil editable, cambio de contraseña con corte de las demás sesiones, suscripción en lectura (solo el administrador) y mensajes a soporte con su propio envío | ✅ **En producción** (release 2026-11-01) · cierre pendiente de las pruebas manuales y de Q18/Q19 · sin `SOPORTE_CORREO_DESTINO` en production: los mensajes esperan en `pendiente` · [desviaciones del contrato](us10-perfil-cuenta.md#desviaciones-del-contrato) | [Fase 7](../Fases/fase-7-us10-perfil.md) | **15**,01 (extendido),12,13,03,06,02 | `a2058aa`,`35aec28`,`fcfeac3`,`c090105` (release `cd659c1`) |
 | [us11-terminos-paciente](us11-terminos-paciente.md) | US-11 · RNF-02, cumplimiento P1: texto 1.0 en `/terminos`, prueba de la aceptación en `aceptaciones_terminos` (formulario, enlace de la cita y profesional), el backend rechaza `consentimiento: false` y tarjeta no bloqueante en `/cita` | ✅ **En producción desde el 2026-11-16** ([release](us11-terminos-paciente.md#release-2026-11-16): frontend primero) · [verificada en production](us11-terminos-paciente.md#verificación-en-production-2026-11-17--2026-11-20) (2026-11-17 → 2026-11-20) · unitarios, integración y e2e en verde · *antes: 🔶 implementada en la rama, sin release (2026-11-14)* | — (transversal: [Cumplimiento](../Cumplimiento/README.md)) | **16**,09 (matiz §3),10,06,02 | `92a1f36`,`bdeb1aa`,`894b96c`,`1d00f9e`,`fc3a83f`,`305dea5`,`66e54bc` · `7aaec66` (a `develop`) · `8738b98` (a producción) |
+| [us08-ficha-paciente](us08-ficha-paciente.md) | US-08 reducida · RF-01: ficha del paciente desde el voucher (contacto, dos contadores de 12 meses, historial de a 20), corrección de un cierre en 7 días ([DT-48](../Deudas/DT-48.md)), citas pasadas sin cerrar, historial de la cita sin ids internos y la bitácora con `clock_timestamp()` ([DT-47](../Deudas/DT-47.md)) | 🔶 **Implementada en `feature/fase6-ficha-riesgo`, sin release** (2026-12-02) · unitarios, integración y e2e en verde · verificación manual pendiente · [desviaciones del contrato](us08-ficha-paciente.md#desviaciones-del-contrato) | [Fase 6](../Fases/fase-6-us08-ficha.md) | **14** (enmienda E9–E11),04 §2,17,02,07 | `a2bc366`,`6efc28d`,`cba39c0` · frontend `b6bf759` |
+| [us0702-riesgo-cita](us0702-riesgo-cita.md) | US-07.02 · RF-08: riesgo de la cita sin calificar al paciente — módulo `riesgo` con seis reglas, `GET /api/riesgo/citas`, la foto `evaluaciones_riesgo` cada 15 min (tarea `riesgo.evaluacion`), `RIESGO_CITA_ACTIVO` (prendido) y ADR-17 como test (`src/lectores-sql.spec.ts`) | 🔶 **Implementada en `feature/fase6-ficha-riesgo`, sin release** (2026-12-02) · unitarios, integración y e2e en verde · ADR-17 propuesto · verificación manual pendiente · [desviaciones del contrato](us0702-riesgo-cita.md#desviaciones-del-contrato) | [Fase 5](../Fases/fase-5-us07-scoring.md) (entrega 2 de la rama de la Fase 6) | **14** (§5.b y enmienda E1, E4–E8, E11),**17**,12,02 | `9daab20`,`d461e2c`,`05669ac`,`aea5103` · frontend `97f3f97` |
 | [registrar-usuario](registrar-usuario.md) | ⛔ DESUSO | Superseded por us00a | [Fundaciones](../Fases/fase-base-fundaciones.md) (histórico) | — | (histórico) |
 
 ## Diseñadas, sin implementar
@@ -65,6 +68,12 @@ Ninguna por ahora. *(La única que había, la respuesta del paciente de la Fase 
   local y su release depende de pasos manuales (frontend primero, la fecha del texto, el correo de soporte). Cubre
   también lo que US-11 cambió en `cita` (el alta manual), `solicitud` (formulario y bandeja) y `portal-paciente`
   (`/cita`): `us02` y `us04` no se reescribieron. Al salir el release, su estado y la sección *Release* se actualizan.
+- **`us08-ficha-paciente.md` y `us0702-riesgo-cita.md`** (2026-12-02) describen el código de la rama
+  `feature/fase6-ficha-riesgo`, **sin PR ni release**: entrega 1 (US-08, Fase 6) y entrega 2 (US-07.02, Fase 5) de la
+  misma rama. Se crearon antes del release, como `us11`, con los resultados de la corrida completa (3016 unitarios, 400
+  de integración y 494 e2e). US-08 cubre también lo que cambió en el voucher (`corregibleHasta`, `corregirCierre`) y en
+  el historial de la cita: `us02` y `us0701` no se reescribieron. El frontend tiene sus propios documentos
+  (`citia-frontend/context/Features/ficha-paciente.md` y `riesgo-cita.md`). Al salir el release, su estado se actualiza.
 - Las features de US futuras (RF-01/02/04/05/08) aún no tienen doc porque no están
   implementadas ni diseñadas. Su estado vive en el [ROADMAP](../ROADMAP.md) y en
   [`../Fases/`](../Fases/README.md).

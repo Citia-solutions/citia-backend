@@ -64,17 +64,19 @@ implementar un ADR ya decidido) · 🟢 `resuelta en diseño` (hay ADR que la ci
 | [DT-39](DT-39.md) | No hay herramienta para quitar una dirección suprimida | 🟡 baja | abierta (contraída en la Fase 2) | [ADR-13 §2](../Decisions/ADR-13.md) |
 | [DT-41](DT-41.md) | El subdominio de envío no tiene DMARC y la autenticación del correo no se inspeccionó | 🟡 baja | abierta (detectada en producción, 2026-10-07) | puesta en producción · [ADR-13 §12–§13](../Decisions/ADR-13.md) |
 | [DT-46](DT-46.md) | Columnas de fecha de varias entidades ORM sin `timestamptz`: con `synchronize` (tests) quedan sin zona | 🟡 baja | abierta (detectada al implementar la Fase 3, 2026-10-15) · nota 2026-11-01: la Fase 7 no la cierra y ahora muestra `usuarios.creado_en` y `tenants.creado_en` | entidades de `cita`, `paciente`, `tenant`, `usuario` |
-| [DT-47](DT-47.md) | `cambios_cita.ocurrido_en` usa `DEFAULT now()`: con transacciones concurrentes la bitácora puede quedar en orden invertido | 🟡 baja → 🟠 media con US-07.02 | abierta (detectada en US-07.01, confirmada 2026-10-20) · **(2026-12-02) se corrige en US-08** (Fase 6, entrega 1, [plan](../US/08-ficha-paciente.md)), antes de US-07.02 · *antes: "se corrige antes de implementar US-07.02 (2026-10-30), cuando se desbloquee (🚧 desde el 2026-10-30)"* | migración de `cambios_cita` (Fase 1) |
-| [DT-48](DT-48.md) | Un cierre equivocado no se corrige | 🟡 baja → 🟠 media con US-07.02 | abierta (contraída con US-07.01, fichada 2026-10-30) · **salida decidida**: corrección dentro de 7 días · **(2026-12-02) se corrige en US-08** (Fase 6, entrega 1, [plan](../US/08-ficha-paciente.md)), separada de US-07.02 · *antes: "en US-07.02 (🚧 bloqueada desde el 2026-10-30; podría separarse, sin decidir)"* | [ADR-14](../Decisions/ADR-14.md#consecuencias) · [ADR-04 §2](../Decisions/ADR-04.md) |
+| [DT-47](DT-47.md) | `cambios_cita.ocurrido_en` usa `DEFAULT now()`: con transacciones concurrentes la bitácora puede quedar en orden invertido | 🟡 baja → 🟠 media con US-07.02 | 🟢 **resuelta en código** en `feature/fase6-ficha-riesgo` (2026-12-02, `a2bc366`; su escenario en verde en `cba39c0`) · **se cierra con el release** de US-08 · *antes: abierta (detectada en US-07.01, confirmada 2026-10-20); se corrige en US-08 (2026-12-02); antes: "se corrige antes de implementar US-07.02, cuando se desbloquee"* | migración de `cambios_cita` (Fase 1) |
+| [DT-48](DT-48.md) | Un cierre equivocado no se corrige | 🟡 baja → 🟠 media con US-07.02 | 🟢 **resuelta en código** en `feature/fase6-ficha-riesgo` (2026-12-02, `6efc28d`; tests en `cba39c0`) · **se cierra con el release** de US-08 · *antes: abierta (contraída con US-07.01, fichada 2026-10-30), salida decidida (corrección dentro de 7 días); se corrige en US-08 (2026-12-02); antes: "en US-07.02"* | [ADR-14](../Decisions/ADR-14.md#consecuencias) · [ADR-04 §2](../Decisions/ADR-04.md) |
 | [DT-49](DT-49.md) | La primera apertura del enlace la puede disparar un escáner que ejecuta la página | 🟡 baja (favorece al paciente) | abierta (contraída con US-07.01, fichada 2026-10-30) · **(2026-12-02)** el riesgo de la cita usa la apertura sin umbral; sigue abierta ([plan US-07.02](../US/07.02-riesgo-cita.md)) · *antes: "propuesta para US-07.02 en el plan"* | [ADR-14 §10.a](../Decisions/ADR-14.md#10-us-0701-los-datos-que-hoy-se-pierden-va-primero) |
-| [DT-50](DT-50.md) | `cita` lee con SQL el esquema de `recordatorios` y `solicitudes_cita` | 🟡 baja | abierta (contraída con US-07.01, fichada 2026-10-30) · mitigada por la integración y los `CLAUDE.md` · **🟢 resuelta en diseño (2026-12-02)** por [ADR-17](../Decisions/ADR-17.md) (propuesto): se cierra cuando `src/lectores-sql.spec.ts` esté en verde, con US-07.02 | plan [US-07.01](../US/07.01-registro-hechos.md#riesgos), riesgo 9 |
+| [DT-50](DT-50.md) | `cita` lee con SQL el esquema de `recordatorios` y `solicitudes_cita` | 🟡 baja | 🟢 **resuelta en código** en `feature/fase6-ficha-riesgo` (2026-12-02, `05669ac`): [ADR-17](../Decisions/ADR-17.md) con `src/lectores-sql.spec.ts` en verde (cinco lectores) · cierre definitivo con el release y la aceptación de ADR-17 ([Q20](../PREGUNTAS-ABIERTAS.md#q20--aceptar-adr-17)) · *antes: resuelta en diseño (2026-12-02); abierta (fichada 2026-10-30), mitigada por la integración y los `CLAUDE.md`* | plan [US-07.01](../US/07.01-registro-hechos.md#riesgos), riesgo 9 |
 | [DT-57](DT-57.md) | Sin foto de perfil | 🟡 baja | 🔵 aplazada (decisión P1 de la Fase 7, fichada 2026-10-31) | [ADR-15 §1](../Decisions/ADR-15.md) · plan [US-10](../US/10-perfil-cuenta.md) |
 | [DT-58](DT-58.md) | El nombre de la organización no se puede corregir | 🟡 baja | 🔵 aplazada (decisión P3 de la Fase 7, fichada 2026-10-31) | [ADR-15 §2](../Decisions/ADR-15.md) · [us00a](../Features/us00a-registro-inicial.md) |
 | [DT-59](DT-59.md) | El canal de correo vive en `recordatorio` y lo usa `soporte` | 🟡 baja | abierta (contraída al implementar la Fase 7, 2026-11-01) · *antes: ⚪ prevista* | [ADR-15](../Decisions/ADR-15.md), opción F2 |
 | [DT-60](DT-60.md) | El decorador `Recortar` está copiado en tres módulos | 🟡 baja | abierta (detectada al implementar la Fase 7, 2026-11-01) | implementación de la Fase 7 · [ADR-15](../Decisions/ADR-15.md#menores-sin-efecto-en-el-contrato) |
 | [DT-61](DT-61.md) | El registro no aplica la política de contraseña del cambio: sin tope de 72 bytes | 🟡 baja | abierta (detectada al implementar la Fase 7, 2026-11-01) | [us00a](../Features/us00a-registro-inicial.md) · [ADR-15 §4](../Decisions/ADR-15.md) |
 | [DT-63](DT-63.md) | El profesional no ve si su paciente aceptó los términos | 🟡 baja | abierta (contraída con el release de US-11, 2026-11-16) · *antes: ⚪ prevista (fichada el 2026-11-14)* | [ADR-16](../Decisions/ADR-16.md), decisión D14 |
-| [DT-64](DT-64.md) | El aislamiento es solo por clínica: no existen el plan clínica ni el plan profesional | 🟡 baja → 🟠 media cuando una clínica tenga más de un profesional | ⚪ prevista (fichada el 2026-12-02) · se contrae con el release de US-08 y crece con el de US-07.02 | [ADR-14, enmienda E11](../Decisions/ADR-14.md#e11-aislamiento-y-activación-p6-p11) · decisión P6 |
+| [DT-64](DT-64.md) | El aislamiento es solo por clínica: no existen el plan clínica ni el plan profesional | 🟡 baja → 🟠 media cuando una clínica tenga más de un profesional | ⚪ prevista (fichada el 2026-12-02) · implementada así en `feature/fase6-ficha-riesgo`; se contrae con el release de US-08 y crece con el de US-07.02 | [ADR-14, enmienda E11](../Decisions/ADR-14.md#e11-aislamiento-y-activación-p6-p11) · decisión P6 |
+| [DT-65](DT-65.md) | `codigoDeError` y las ayudas SQL están copiados entre módulos | 🟡 baja | abierta en `feature/fase6-ficha-riesgo` (detectada al implementar US-07.02, 2026-12-02) · llega a production con el release | implementación de US-07.02 · [us0702](../Features/us0702-riesgo-cita.md#desviaciones-del-contrato) |
+| [DT-66](DT-66.md) | La ficha del paciente y el barrido del riesgo leen `citas` sin un índice propio | 🟡 baja → 🟠 media con volumen | abierta en `feature/fase6-ficha-riesgo` (detectada al implementar, 2026-12-02) · llega a production con el release · [Q24](../PREGUNTAS-ABIERTAS.md#q24--índice-de-citas-por-paciente) | implementación de US-08 y US-07.02 |
 
 ## Cerradas o mitigadas
 
@@ -233,6 +235,27 @@ prueba en production.
 | [DT-49](DT-49.md) | La primera apertura la puede disparar un escáner | 🟡 baja | **nota**: el riesgo de la cita la usa sin umbral; sigue abierta |
 | [DT-15](DT-15.md) | No se puede buscar un paciente | 🔴 alta (sin cambio) | **nota**: la ficha se abre desde el voucher; US-08 reducida no trae lista ni búsqueda |
 | [DT-30](DT-30.md) | La asistencia de las citas pasadas | sin cambio | **nota**: su punto 3, la lista de citas pasadas sin cerrar, se construye en US-08 |
+
+### Al implementar la Fase 6 y US-07.02 (2026-12-02)
+
+*(2026-12-02, más tarde.)* US-08 y US-07.02 están **implementadas en la rama `feature/fase6-ficha-riesgo`**, sin PR ni
+release ([us08](../Features/us08-ficha-paciente.md), [us0702](../Features/us0702-riesgo-cita.md)). Tres deudas quedan
+**resueltas en código** —cumplen su criterio de cierre en la rama— y **se cierran con el release** (cuando production
+aplique las migraciones); no pasan a *Cerradas* todavía. Se detectan dos menores.
+
+| ID | Qué | Severidad | Cambio |
+|----|-----|-----------|--------|
+| [DT-47](DT-47.md) | La bitácora puede quedar en orden invertido | 🟡 → 🟠 con US-07.02 | 🟢 **resuelta en código** (`clock_timestamp()`, migración `1750000023000`; su escenario en verde, con caso de control) · se cierra con el release |
+| [DT-48](DT-48.md) | Un cierre equivocado no se corrige | 🟡 → 🟠 con US-07.02 | 🟢 **resuelta en código** (`PATCH /api/citas/:id/corregir-cierre`, 7 × 24 h desde el primer cierre) · se cierra con el release |
+| [DT-50](DT-50.md) | Lectores SQL sobre tablas ajenas | 🟡 baja | 🟢 **resuelta en código**: ADR-17 con `src/lectores-sql.spec.ts` en verde (cinco lectores) · se cierra con el release y la aceptación de ADR-17 |
+| [DT-65](DT-65.md) | `codigoDeError` (tres copias) y `soporte-sql.ts` (dos) copiados entre módulos | 🟡 baja | **nueva** (detectada) |
+| [DT-66](DT-66.md) | La ficha y el barrido del riesgo leen `citas` sin un índice propio | 🟡 baja → 🟠 media | **nueva** (detectada) · [Q24](../PREGUNTAS-ABIERTAS.md#q24--índice-de-citas-por-paciente) |
+| [DT-64](DT-64.md) | El aislamiento es solo por clínica | 🟡 baja → 🟠 media | **nota**: implementado como estaba previsto; sigue ⚪ prevista hasta el release |
+| [DT-15](DT-15.md) | No se puede buscar un paciente | 🔴 alta (sin cambio) | sigue **abierta**: a la ficha se entra desde el voucher |
+| [DT-49](DT-49.md) · [DT-26](DT-26.md) · [DT-46](DT-46.md) | escáneres, conservación, fechas ORM | sin cambio | **toca**: la apertura sin umbral; `evaluaciones_riesgo` sin plazo; las fechas nuevas declaran `timestamptz` |
+
+Pendientes menores, sin deuda: los códigos de motivos y sugerencias del riesgo y sus textos viven a los dos lados (el
+backend manda códigos; el frontend los traduce), sin contrato compartido ([Q22](../PREGUNTAS-ABIERTAS.md#q22--textos-de-motivos-y-sugerencias-del-riesgo)).
 
 ## Detectada al implementar la Fase 3 (2026-10-15)
 

@@ -160,6 +160,24 @@ no toca la fila, corta el lote, alerta e `informarFallo` · `posible_duplicado`
   por el estado actual y anula lo `programado` (`cita_terminal`). Sin cambios
   de código.
 
+## Quién lee mis tablas (ADR-17, regla 6)
+
+Otros módulos leen `recordatorios` con su propio SQL, **solo lectura**, sin importar `RecordatorioModule`. Están en el
+inventario de `src/lectores-sql.spec.ts` ([ADR-17](../../../context/Decisions/ADR-17.md), propuesto). Cambiar una
+columna, un estado, un motivo o el significado de `inicio_cita` obliga a revisar el lector y su prueba de integración.
+
+| Lector | Módulo | Qué usa de `recordatorios` |
+|---|---|---|
+| `cita/infrastructure/persistence/sql-candidatas-ghosting.ts` | `cita` (job G1, US-07.01) | `cita_id`, `tenant_id`, `estado` (`enviado`/`entregado`), `proveedor` (≠ `registro`), `enviado_en`, `inicio_cita` (detalle en la regla de arriba). Prueba: `cita/integration/cierre-ghosting.integration.spec.ts` |
+| `riesgo/infrastructure/persistence/sql-lector-senales.ts` | `riesgo` (US-07.02) | `cita_id`, `tenant_id`, `inicio_cita` (= el `inicio` vigente de la cita), `estado`, `motivo`, `entregado_en`, `programado_para`, `id`. Prueba: `riesgo/integration/lector-senales.integration.spec.ts` |
+
+- **`riesgo` depende de los motivos** (`riesgo/domain/parametros-riesgo.ts`, `motivosFalla`): `fallido` con
+  `correo_invalido`, `rechazado`, `vencido`, `cuota_agotada`, `rebote` y `omitido` con `sin_correo`,
+  `correo_suprimido`, `limite_tenant` suman al riesgo; `creada_tarde`, `fusionado`, `sin_consentimiento` y todo
+  `cancelado`, no. Importa `MotivoRecordatorio` de `domain/` (enum puro): renombrar un motivo **no compila** allí y su
+  spec falla. **Un motivo nuevo** no rompe nada, pero hay que decidir si es falla (ADR-14 E4) y agregarlo a esa lista.
+- Un lector nuevo de estas tablas se declara en el inventario y en esta tabla.
+
 ## Variables de entorno (ADR-13 §18; validadas en `shared/infrastructure/config/entorno.ts`)
 
 | Variable | Defecto | Notas |
