@@ -17,6 +17,11 @@ import {
 import { ReconciliacionRespaldoService } from '../src/modules/recordatorio/application/reconciliacion-respaldo.service';
 import { SuscriptorRecordatorios } from '../src/modules/recordatorio/application/suscriptor-recordatorios';
 import { PlanificadorRecordatorios } from '../src/modules/recordatorio/infrastructure/planificacion/planificador-recordatorios';
+import { RegistrarEvaluacionesService } from '../src/modules/riesgo/application/registrar-evaluaciones.service';
+import {
+  CRON_RIESGO,
+  PlanificadorRiesgo,
+} from '../src/modules/riesgo/infrastructure/planificacion/planificador-riesgo';
 import { EnviarMensajesSoporteService } from '../src/modules/soporte/application/enviar-mensajes-soporte.service';
 import {
   CRON_SOPORTE_ENVIO,
@@ -55,6 +60,7 @@ describe('Planificador (e2e)', () => {
     let respaldo: jest.SpyInstance;
     let cierreGhosting: jest.SpyInstance;
     let envioSoporte: jest.SpyInstance;
+    let evaluacionRiesgo: jest.SpyInstance;
 
     beforeAll(async () => {
       despachar = jest.spyOn(DespachadorEventosSalida.prototype, 'despachar');
@@ -68,6 +74,12 @@ describe('Planificador (e2e)', () => {
       // US-10: el job soporte.envio. Tampoco se llama con el planificador apagado.
       envioSoporte = jest.spyOn(
         EnviarMensajesSoporteService.prototype,
+        'ejecutar',
+      );
+      // US-07.02: la tarea riesgo.evaluacion. Tampoco se llama con el
+      // planificador apagado (aunque RIESGO_CITA_ACTIVO esté prendido).
+      evaluacionRiesgo = jest.spyOn(
+        RegistrarEvaluacionesService.prototype,
         'ejecutar',
       );
 
@@ -132,6 +144,18 @@ describe('Planificador (e2e)', () => {
       );
       expect(scheduler.doesExist('cron', CRON_SOPORTE_ENVIO)).toBe(false);
       expect(envioSoporte).not.toHaveBeenCalled();
+    });
+
+    it('debería tener la tarea del riesgo cargada sin registrar riesgo.evaluacion ni llamar a RegistrarEvaluacionesService.ejecutar (US-07.02)', () => {
+      const scheduler = app.get(SchedulerRegistry);
+
+      expect(app.get(PlanificadorRiesgo)).toBeInstanceOf(PlanificadorRiesgo);
+      expect(app.get(RegistrarEvaluacionesService)).toBeInstanceOf(
+        RegistrarEvaluacionesService,
+      );
+      expect(CRON_RIESGO).toBe('riesgo.evaluacion');
+      expect(scheduler.doesExist('cron', CRON_RIESGO)).toBe(false);
+      expect(evaluacionRiesgo).not.toHaveBeenCalled();
     });
 
     it('debería registrar SuscriptorRecordatorios en el outbox al iniciar', () => {

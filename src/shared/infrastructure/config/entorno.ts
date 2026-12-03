@@ -31,7 +31,8 @@ import { OrigenCorsInvalidoError, normalizarOrigen } from './origenes-cors';
  * (outbox y planificador), US-03 paso 4 (CORS), ADR-07 (`APP_TZ`), contrato
  * de la Fase 3 §1 (E2) y §6 (enlace del paciente y límite de tasa), plan
  * US-07.01 (`CIERRE_GHOSTING_ACTIVO`, el job G1), ADR-15 §7 y plan US-10
- * (`SOPORTE_CORREO_DESTINO`).
+ * (`SOPORTE_CORREO_DESTINO`), ADR-14 E11 y plan US-07.02
+ * (`RIESGO_CITA_ACTIVO`).
  */
 
 export const ENTORNOS_EJECUCION = [
@@ -104,6 +105,14 @@ export interface Entorno {
    * `true`: cierra como `ghosting` las citas `pendiente` que nadie marcó.
    */
   CIERRE_GHOSTING_ACTIVO: boolean;
+  /**
+   * Riesgo de la cita (US-07.02, ADR-14 E11, plan R8). `true` (defecto en
+   * TODOS los entornos, también en producción y en test): es el interruptor
+   * para APAGAR. `false`: `GET /api/riesgo/citas` responde `activo: false`
+   * sin citas y la tarea `riesgo.evaluacion` no se programa. Se lee al
+   * arrancar.
+   */
+  RIESGO_CITA_ACTIVO: boolean;
   EVENTOS_SALIDA_INTERVALO_SEG: number;
   EVENTOS_SALIDA_LOTE: number;
   EVENTOS_SALIDA_MAX_INTENTOS: number;
@@ -515,6 +524,11 @@ export function validarEntorno(
   // producción. Si falta o está vacía, `false` y la app arranca; un valor
   // inválido detiene el arranque, como cualquier booleano del entorno.
   const CIERRE_GHOSTING_ACTIVO = l.booleano('CIERRE_GHOSTING_ACTIVO', false);
+  // Riesgo de la cita (US-07.02, ADR-14 E11): PRENDIDO por defecto en todos
+  // los entornos (también producción y test); solo un `false` explícito lo
+  // apaga. Opcional (regla de las variables nuevas); mal escrita, detiene el
+  // arranque.
+  const RIESGO_CITA_ACTIVO = l.booleano('RIESGO_CITA_ACTIVO', true);
   const EVENTOS_SALIDA_INTERVALO_SEG = l.entero(
     'EVENTOS_SALIDA_INTERVALO_SEG',
     {
@@ -714,6 +728,7 @@ export function validarEntorno(
     BETTERSTACK_HEARTBEAT_RECORDATORIOS_URL,
     PLANIFICADOR_ACTIVO,
     CIERRE_GHOSTING_ACTIVO,
+    RIESGO_CITA_ACTIVO,
     EVENTOS_SALIDA_INTERVALO_SEG,
     EVENTOS_SALIDA_LOTE,
     EVENTOS_SALIDA_MAX_INTENTOS,

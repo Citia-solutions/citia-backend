@@ -9,6 +9,7 @@ import { PacienteModule } from './modules/paciente/paciente.module';
 import { PortalPacienteModule } from './modules/portal-paciente/portal-paciente.module';
 import { RecordatorioPlanificacionModule } from './modules/recordatorio/recordatorio-planificacion.module';
 import { RecordatorioModule } from './modules/recordatorio/recordatorio.module';
+import { RiesgoPlanificacionModule } from './modules/riesgo/riesgo-planificacion.module';
 import { RiesgoModule } from './modules/riesgo/riesgo.module';
 import { SolicitudModule } from './modules/solicitud/solicitud.module';
 import { SoportePlanificacionModule } from './modules/soporte/soporte-planificacion.module';
@@ -90,6 +91,11 @@ import { PlanificacionModule } from './shared/planificacion.module';
     //pendientes. Mismo criterio que PlanificacionModule; ademas, sin
     //SOPORTE_CORREO_DESTINO (opcional) no se registra y deja un warn.
     SoportePlanificacionModule,
+    //Tarea riesgo.evaluacion (US-07.02, ADR-14 E5): cada 15 min guarda la foto
+    //del riesgo de las citas de los proximos 7 dias, solo si cambio el nivel.
+    //Mismo criterio que PlanificacionModule; ademas, con
+    //RIESGO_CITA_ACTIVO=false (prendido por defecto) no se registra.
+    RiesgoPlanificacionModule,
   ],
 })
 export class AppModule {}
