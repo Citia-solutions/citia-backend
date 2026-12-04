@@ -7,6 +7,7 @@ import {
   FindOptionsWhere,
   In,
   LessThan,
+  LessThanOrEqual,
   MoreThanOrEqual,
   Repository,
 } from 'typeorm';
@@ -199,6 +200,32 @@ export class TypeOrmCitaRepository extends CitaRepository {
     const filas = await this.repoFor(tx).find({
       where,
       order: { inicio: 'ASC', creadoEn: 'ASC' },
+    });
+
+    return filas.map((orm) => this.toDomain(orm));
+  }
+
+  async buscarSinCerrar(
+    usuarioId: string,
+    tenantId: string,
+    ahora: Date,
+    limite: number,
+    tx?: TransactionContext,
+  ): Promise<Cita[]> {
+    // `LIMIT 0` no tiene sentido y un límite raro no debe llegar a la base.
+    if (!Number.isInteger(limite) || limite < 1) return [];
+    // Usa el índice (tenant_id, usuario_id, inicio). `IN` con parámetros, sin
+    // castear al tipo enum por nombre (difiere entre migración y
+    // `synchronize`): Postgres infiere el tipo de la columna.
+    const filas = await this.repoFor(tx).find({
+      where: {
+        tenantId,
+        usuarioId,
+        estado: In([EstadoCita.PENDIENTE, EstadoCita.CONFIRMADA]),
+        inicio: LessThanOrEqual(ahora),
+      },
+      order: { inicio: 'DESC', id: 'DESC' },
+      take: limite,
     });
 
     return filas.map((orm) => this.toDomain(orm));

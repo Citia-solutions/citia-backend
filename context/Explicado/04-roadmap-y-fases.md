@@ -516,9 +516,10 @@ correo a una casilla del equipo, con un aviso de no escribir datos de pacientes.
 No tiene título ni tareas. No la confundas con **US-02.09** (el dashboard se refresca tras cada cambio),
 que es una subtarea de la Fase 1 y está hecha.
 
-La Fase 6 y US-09 comparten una sola guía,
-[`fases-6-us09-sin-diseno.md`](../Fases/fases-6-us09-sin-diseno.md) (hasta el 2026-10-31 también la Fase 7), porque no tienen ADR, plan,
-feature ni commits. Cuando alguna los tenga, se separa en su propio archivo.
+US-09 tiene una guía mínima, [`us09-sin-definir.md`](../Fases/us09-sin-definir.md), porque no tiene ADR, plan,
+feature ni commits. *(Hasta el 2026-12-02 la compartía con la Fase 6 en `fases-6-us09-sin-diseno.md`, y hasta el
+2026-10-31 también con la Fase 7; cada una se separó al entrar en diseño: la Fase 6 está en
+[`fase-6-us08-ficha.md`](../Fases/fase-6-us08-ficha.md).)*
 
 ---
 
@@ -608,7 +609,7 @@ ninguna conocida.
   [Fase 0](../Fases/fase-0-us06-dashboard.md) · [Fase 1](../Fases/fase-1-us02-gestion-citas.md) ·
   [Fase 2](../Fases/fase-2-us03-recordatorios.md) · [Fase 3](../Fases/fase-3-us04-respuesta-paciente.md) ·
   [Fase 4](../Fases/fase-4-us05-alertas.md) · [Fase 5](../Fases/fase-5-us07-scoring.md) ·
-  [Fase 6 y US-09](../Fases/fases-6-us09-sin-diseno.md) · [Fase 7](../Fases/fase-7-us10-perfil.md).
+  [Fase 6](../Fases/fase-6-us08-ficha.md) · [US-09](../Fases/us09-sin-definir.md) · [Fase 7](../Fases/fase-7-us10-perfil.md).
 - [`TRAZABILIDAD.md`](../TRAZABILIDAD.md) — commit → documento, con la fase de cada commit.
 - [`context/README.md`](../README.md) — mapa de la documentación y "camino según lo que buscas".
 - [`Descripcion/`](../Descripcion/README.md) — las etapas del producto (no confundir con las fases).

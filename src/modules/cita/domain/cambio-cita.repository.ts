@@ -1,5 +1,6 @@
 import { TransactionContext } from '../../../shared/application/transaction-runner';
 import { ActorCambio, CambioCita, TipoCambio } from './cambio-cita.entity';
+import { PrimerCierre } from './primer-cierre';
 
 /** El último cambio de un tipo en la bitácora: quién lo provocó y cuándo. */
 export interface UltimoCambio {
@@ -14,7 +15,8 @@ export abstract class CambioCitaRepository {
     tx?: TransactionContext,
   ): Promise<CambioCita>;
 
-  // Historial completo de una cita, del mas antiguo al mas reciente.
+  // Historial completo de una cita, del mas antiguo al mas reciente
+  // (`ocurrido_en ASC`; a igual instante desempata el `id`, US-08 F7).
   abstract historialDeCita(
     citaId: string,
     tenantId: string,
@@ -38,4 +40,22 @@ export abstract class CambioCitaRepository {
     tipos: readonly TipoCambio[],
     tx?: TransactionContext,
   ): Promise<Partial<Record<TipoCambio, UltimoCambio>>>;
+
+  /**
+   * El PRIMER cierre de la cita (US-08, DT-48): el cambio más antiguo con
+   * tipo `asistio`, `no_asistio` o `ghosting` (`TIPOS_CIERRE`), con su
+   * instante y el estado de la cita antes de él. "Primero" = `ocurrido_en`
+   * más antiguo; a igual instante desempata el `id`.
+   *
+   * `null` si la cita no tiene ningún cierre en la bitácora, o si el primero
+   * no trae `estado_anterior` (dato inconsistente: quien llama no puede
+   * decidir el destino y responde 409). Sin bloqueo propio: en la corrección
+   * se llama dentro del `tx` con la cita YA bloqueada. El filtro por
+   * `tenantId` es requisito de seguridad.
+   */
+  abstract primerCierre(
+    citaId: string,
+    tenantId: string,
+    tx?: TransactionContext,
+  ): Promise<PrimerCierre | null>;
 }

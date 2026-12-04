@@ -1,9 +1,15 @@
 import {
   BadRequestException,
   ConflictException,
+  ExecutionContext,
+  HttpException,
+  INestApplication,
   NotFoundException,
+  ValidationPipe,
 } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
+import request from 'supertest';
+import { App } from 'supertest/types';
 
 import { AuthenticatedUser } from '../../auth/jwt-payload.interface';
 import { JwtAuthGuard } from '../../auth/jwt-auth.guard';
@@ -13,16 +19,23 @@ import { EnlacesCitaService } from '../application/enlaces-cita.service';
 import { CitaNoEncontradaError } from '../application/cita-no-encontrada.error';
 import { PacienteNoEncontradoError } from '../../paciente/application/paciente-no-encontrado.error';
 import { RangoFechasInvalidoError } from '../application/rango-fechas-invalido.error';
-import { PedidoPor } from '../domain/cambio-cita.entity';
+import {
+  ActorCambio,
+  PedidoPor,
+  TipoCambio,
+} from '../domain/cambio-cita.entity';
 import { EstadoCita } from '../domain/cita.entity';
 import { CitaAunNoComienzaError } from '../domain/exceptions/cita-aun-no-comienza.error';
+import { PlazoCorreccionVencidoError } from '../domain/exceptions/plazo-correccion-vencido.error';
 import { TransicionEstadoInvalidaError } from '../domain/exceptions/transicion-estado-invalida.error';
+import { CambioCitaDto } from './dto/cambio-cita.dto';
 import { CitaDashboardDto } from './dto/cita-dashboard.dto';
 import { CitaDetalleDto } from './dto/cita-detalle.dto';
 import { PacienteResponseDto } from '../../paciente/presentation/dto/paciente-response.dto';
 import { VersionTerminosNoVigenteError } from '../../paciente/domain/exceptions/version-terminos-no-vigente.error';
 import { MENSAJE_VERSION_TERMINOS_NO_VIGENTE } from '../../paciente/presentation/dto/version-terminos.decorator';
 import { CitaResponseDto } from './dto/cita-response.dto';
+import { CorregirCierreDto } from './dto/corregir-cierre.dto';
 import { CrearCitaDto } from './dto/crear-cita.dto';
 import { CitasController } from './citas.controller';
 
@@ -37,6 +50,9 @@ describe('CitasController', () => {
     reagendar: jest.Mock;
     marcarAsistencia: jest.Mock;
     marcarInasistencia: jest.Mock;
+    corregirCierre: jest.Mock;
+    sinCerrar: jest.Mock;
+    historial: jest.Mock;
   };
   let mockEnlacesCita: { invalidar: jest.Mock };
 
@@ -57,6 +73,9 @@ describe('CitasController', () => {
       reagendar: jest.fn(),
       marcarAsistencia: jest.fn(),
       marcarInasistencia: jest.fn(),
+      corregirCierre: jest.fn(),
+      sinCerrar: jest.fn(),
+      historial: jest.fn(),
     };
     mockEnlacesCita = { invalidar: jest.fn().mockResolvedValue(undefined) };
 
@@ -218,6 +237,7 @@ describe('CitasController', () => {
         accionesPermitidas: ['confirmar', 'cancelar', 'reagendar', 'editar'],
         confirmadaPor: null,
         canceladaPor: null,
+        corregibleHasta: null,
       });
       mockCitasService.detalle.mockResolvedValue(detalle);
 
@@ -452,6 +472,293 @@ describe('CitasController', () => {
 
       // Act & Assert
       await expect(controller.listar(query, usuario)).rejects.toBe(error);
+    });
+  });
+
+  describe('US-08: corregir-cierre, sin-cerrar e historial', () => {
+    it('corregirCierre pasa id, cuerpo y @CurrentUser al servicio', async () => {
+      // Arrange
+      const respuesta = new CitaResponseDto({
+        id: 'cita-1',
+        inicio: new Date('2026-12-01T13:00:00Z'),
+        duracionMin: 50,
+        tipoConsulta: 'Control',
+        estado: EstadoCita.ASISTIO,
+        pacienteId: 'paciente-1',
+      });
+      mockCitasService.corregirCierre.mockResolvedValue(respuesta);
+      const dto: CorregirCierreDto = { desenlace: 'asistio', motivo: 'Vino' };
+
+      // Act
+      const result = await controller.corregirCierre('cita-1', dto, usuario);
+
+      // Assert
+      expect(mockCitasService.corregirCierre).toHaveBeenCalledWith(
+        'cita-1',
+        dto,
+        usuario,
+      );
+      expect(result).toBe(respuesta);
+    });
+
+    it.each<[string, Error, number, string | RegExp]>([
+      [
+        'PlazoCorreccionVencidoError',
+        new PlazoCorreccionVencidoError(),
+        409,
+        'El cierre ya no se puede corregir: pasaron 7 días',
+      ],
+      [
+        'TransicionEstadoInvalidaError (cancelada)',
+        new TransicionEstadoInvalidaError(
+          EstadoCita.CANCELADA,
+          'corregirCierre',
+        ),
+        409,
+        /no se puede aplicar "corregirCierre" desde el estado "cancelada"/,
+      ],
+      [
+        'CitaNoEncontradaError',
+        new CitaNoEncontradaError('cita-x'),
+        404,
+        /cita-x/,
+      ],
+    ])('corregirCierre: %s → %i', async (_caso, error, status, mensaje) => {
+      // Arrange
+      mockCitasService.corregirCierre.mockRejectedValue(error);
+
+      // Act
+      const capturado = await controller
+        .corregirCierre('cita-1', { desenlace: 'asistio' }, usuario)
+        .catch((e: unknown) => e);
+
+      // Assert
+      expect(capturado).toBeInstanceOf(HttpException);
+      expect((capturado as HttpException).getStatus()).toBe(status);
+      expect((capturado as HttpException).message).toMatch(mensaje);
+    });
+
+    it('sinCerrar delega con el @CurrentUser', async () => {
+      // Arrange
+      mockCitasService.sinCerrar.mockResolvedValue([]);
+
+      // Act
+      const result = await controller.sinCerrar(usuario);
+
+      // Assert
+      expect(mockCitasService.sinCerrar).toHaveBeenCalledWith(usuario);
+      expect(result).toEqual([]);
+    });
+
+    it('historial devuelve lo que arma el servicio (CambioCitaDto) y traduce el 404', async () => {
+      // Arrange
+      const cambios = [
+        new CambioCitaDto({
+          id: 'c-1',
+          tipo: TipoCambio.ASISTIO,
+          estadoAnterior: EstadoCita.GHOSTING,
+          estadoNuevo: EstadoCita.ASISTIO,
+          inicioAnterior: null,
+          inicioNuevo: null,
+          motivo: null,
+          actorTipo: ActorCambio.PROFESIONAL,
+          pedidoPor: null,
+          correccion: true,
+          ocurridoEn: new Date('2026-12-01T15:00:00Z'),
+        }),
+      ];
+      mockCitasService.historial.mockResolvedValueOnce(cambios);
+      mockCitasService.historial.mockRejectedValueOnce(
+        new CitaNoEncontradaError('cita-x'),
+      );
+
+      // Act & Assert
+      await expect(controller.historial('cita-1', usuario)).resolves.toBe(
+        cambios,
+      );
+      await expect(
+        controller.historial('cita-x', usuario),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('CambioCitaDto no declara tenantId, actorId ni citaId, y sí correccion', () => {
+      const json = JSON.parse(
+        JSON.stringify(
+          new CambioCitaDto({
+            id: 'c-1',
+            tipo: TipoCambio.CREADA,
+            estadoAnterior: null,
+            estadoNuevo: EstadoCita.PENDIENTE,
+            inicioAnterior: null,
+            inicioNuevo: null,
+            motivo: null,
+            actorTipo: ActorCambio.PROFESIONAL,
+            pedidoPor: null,
+            correccion: false,
+            ocurridoEn: new Date('2026-12-01T15:00:00Z'),
+          }),
+        ),
+      ) as Record<string, unknown>;
+
+      expect(Object.keys(json).sort()).toEqual(
+        [
+          'actorTipo',
+          'correccion',
+          'estadoAnterior',
+          'estadoNuevo',
+          'id',
+          'inicioAnterior',
+          'inicioNuevo',
+          'motivo',
+          'ocurridoEn',
+          'pedidoPor',
+          'tipo',
+        ].sort(),
+      );
+    });
+
+    describe('rutas HTTP (pila real: prefijo, ValidationPipe global, ParseUUIDPipe)', () => {
+      const CITA = '11111111-1111-4111-8111-111111111111';
+      let app: INestApplication;
+
+      const server = (): App => app.getHttpServer() as App;
+
+      beforeEach(async () => {
+        const module: TestingModule = await Test.createTestingModule({
+          controllers: [CitasController],
+          providers: [
+            { provide: CitasService, useValue: mockCitasService },
+            { provide: EnlacesCitaService, useValue: mockEnlacesCita },
+          ],
+        })
+          // El guard real exige JWT; aquí deja el usuario en la request.
+          .overrideGuard(JwtAuthGuard)
+          .useValue({
+            canActivate: (ctx: ExecutionContext) => {
+              ctx.switchToHttp().getRequest<{ user: unknown }>().user = usuario;
+              return true;
+            },
+          })
+          .compile();
+        app = module.createNestApplication();
+        // Igual que src/main.ts.
+        app.setGlobalPrefix('api');
+        app.useGlobalPipes(
+          new ValidationPipe({ whitelist: true, transform: true }),
+        );
+        await app.init();
+      });
+
+      afterEach(async () => {
+        await app.close();
+      });
+
+      it('GET /api/citas/sin-cerrar va a sinCerrar, no se lee como :id', async () => {
+        // Arrange
+        mockCitasService.sinCerrar.mockResolvedValue([]);
+
+        // Act
+        await request(server()).get('/api/citas/sin-cerrar').expect(200, []);
+
+        // Assert
+        expect(mockCitasService.sinCerrar).toHaveBeenCalledWith(usuario);
+        expect(mockCitasService.detalle).not.toHaveBeenCalled();
+      });
+
+      it('sin-cerrar está declarada antes de :id (el orden de registro de Nest)', () => {
+        const metodos = Object.getOwnPropertyNames(CitasController.prototype);
+        expect(metodos.indexOf('sinCerrar')).toBeGreaterThan(-1);
+        expect(metodos.indexOf('sinCerrar')).toBeLessThan(
+          metodos.indexOf('detalle'),
+        );
+      });
+
+      it('PATCH …/corregir-cierre válido → 200 con el cuerpo filtrado por el DTO', async () => {
+        // Arrange
+        mockCitasService.corregirCierre.mockResolvedValue({ id: CITA });
+
+        // Act
+        await request(server())
+          .patch(`/api/citas/${CITA}/corregir-cierre`)
+          .send({ desenlace: 'no_asistio', motivo: 'Error', tenantId: 'otro' })
+          .expect(200);
+
+        // Assert — whitelist: nada del cuerpo fuera del contrato
+        expect(mockCitasService.corregirCierre).toHaveBeenCalledWith(
+          CITA,
+          { desenlace: 'no_asistio', motivo: 'Error' },
+          usuario,
+        );
+      });
+
+      it.each<[string, Record<string, unknown>, string]>([
+        [
+          'desenlace ausente',
+          {},
+          'desenlace debe ser "asistio" o "no_asistio"',
+        ],
+        [
+          'desenlace ghosting',
+          { desenlace: 'ghosting' },
+          'desenlace debe ser "asistio" o "no_asistio"',
+        ],
+        [
+          'desenlace en mayúsculas',
+          { desenlace: 'ASISTIO' },
+          'desenlace debe ser "asistio" o "no_asistio"',
+        ],
+        [
+          'motivo de 301',
+          { desenlace: 'asistio', motivo: 'x'.repeat(301) },
+          'motivo must be shorter than or equal to 300 characters',
+        ],
+      ])(
+        'PATCH …/corregir-cierre con %s → 400 sin llamar al servicio',
+        async (_caso, cuerpo, mensaje) => {
+          // Act
+          const res = await request(server())
+            .patch(`/api/citas/${CITA}/corregir-cierre`)
+            .send(cuerpo)
+            .expect(400);
+
+          // Assert
+          expect((res.body as { message: string[] }).message).toContain(
+            mensaje,
+          );
+          expect(mockCitasService.corregirCierre).not.toHaveBeenCalled();
+        },
+      );
+
+      it('PATCH …/corregir-cierre con un id que no es UUID → 400', async () => {
+        await request(server())
+          .patch('/api/citas/no-es-uuid/corregir-cierre')
+          .send({ desenlace: 'asistio' })
+          .expect(400);
+        expect(mockCitasService.corregirCierre).not.toHaveBeenCalled();
+      });
+
+      it('PATCH …/corregir-cierre vencido → 409 con el mensaje fijo', async () => {
+        // Arrange
+        mockCitasService.corregirCierre.mockRejectedValue(
+          new PlazoCorreccionVencidoError(),
+        );
+
+        // Act
+        const res = await request(server())
+          .patch(`/api/citas/${CITA}/corregir-cierre`)
+          .send({ desenlace: 'asistio' })
+          .expect(409);
+
+        // Assert
+        expect((res.body as { message: string }).message).toBe(
+          'El cierre ya no se puede corregir: pasaron 7 días',
+        );
+      });
+
+      it('GET …/historial con un id que no es UUID → 400', async () => {
+        await request(server()).get('/api/citas/abc/historial').expect(400);
+        expect(mockCitasService.historial).not.toHaveBeenCalled();
+      });
     });
   });
 });

@@ -54,6 +54,7 @@ describe('validarEntorno', () => {
         LOG_FORMATO: 'pretty',
         PLANIFICADOR_ACTIVO: true,
         CIERRE_GHOSTING_ACTIVO: false,
+        RIESGO_CITA_ACTIVO: true,
         EVENTOS_SALIDA_INTERVALO_SEG: 5,
         EVENTOS_SALIDA_LOTE: 50,
         EVENTOS_SALIDA_MAX_INTENTOS: 10,
@@ -552,6 +553,56 @@ describe('validarEntorno', () => {
       ).toEqual([
         'CIERRE_GHOSTING_ACTIVO: debe ser true o false (recibido "si").',
       ]);
+    });
+  });
+
+  describe('RIESGO_CITA_ACTIVO (riesgo de la cita, US-07.02 R8)', () => {
+    it.each(['development', 'test'])('en %s, PRENDIDO por defecto', (env) => {
+      expect(
+        validarEntorno({ NODE_ENV: env, JWT_SECRET: 'dev' }).RIESGO_CITA_ACTIVO,
+      ).toBe(true);
+    });
+
+    it('NO es obligatoria en producción: ausente o vacía, la app arranca con el riesgo prendido', () => {
+      // Arrange — lo mínimo de producción, sin la variable
+      expect(PRODUCCION).not.toHaveProperty('RIESGO_CITA_ACTIVO');
+
+      // Act & Assert
+      expect(validarEntorno(PRODUCCION).RIESGO_CITA_ACTIVO).toBe(true);
+      expect(
+        validarEntorno({ ...PRODUCCION, RIESGO_CITA_ACTIVO: '' })
+          .RIESGO_CITA_ACTIVO,
+      ).toBe(true);
+    });
+
+    it.each<[string, boolean]>([
+      ['true', true],
+      ['1', true],
+      ['false', false],
+      ['FALSE', false],
+      [' false ', false],
+      ['0', false],
+    ])('"%s" → %s', (valor, esperado) => {
+      expect(
+        validarEntorno({ JWT_SECRET: 'dev', RIESGO_CITA_ACTIVO: valor })
+          .RIESGO_CITA_ACTIVO,
+      ).toBe(esperado);
+    });
+
+    it('apagada en producción → false', () => {
+      expect(
+        validarEntorno({ ...PRODUCCION, RIESGO_CITA_ACTIVO: 'false' })
+          .RIESGO_CITA_ACTIVO,
+      ).toBe(false);
+    });
+
+    it('un valor inválido detiene el arranque con el mensaje de siempre', () => {
+      expect(erroresDe({ JWT_SECRET: 'dev', RIESGO_CITA_ACTIVO: 'x' })).toEqual(
+        ['RIESGO_CITA_ACTIVO: debe ser true o false (recibido "x").'],
+      );
+      expect(
+        erroresDe({ ...PRODUCCION, RIESGO_CITA_ACTIVO: 'apagado' }),
+      ).toHaveLength(1);
     });
   });
 });

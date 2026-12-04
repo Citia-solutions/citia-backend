@@ -21,8 +21,9 @@ import { CitaOrmEntity } from './cita.orm-entity';
 // Bitacora append-only. Sin UpdateDateColumn a proposito: una fila nunca se
 // modifica despues de escribirse.
 //
-// Esquema real: migraciones 1750000005000 y 1750000016000 (`pedido_por` y sus
-// dos CHECK). Los CHECK se declaran también aquí para que el esquema de
+// Esquema real: migraciones 1750000005000, 1750000016000 (`pedido_por` y sus
+// dos CHECK) y 1750000023000 (default de `ocurrido_en`). Los CHECK y el
+// default se declaran también aquí para que el esquema de
 // `synchronize` (tests) quede igual al de la migración.
 @Entity('cambios_cita')
 @Index('idx_cambio_cita_ocurrido', ['citaId', 'ocurridoEn'])
@@ -102,6 +103,16 @@ export class CambioCitaOrmEntity {
   // `timestamptz` como en la migración 1750000005000 (DT-46): sin el tipo, un
   // esquema creado con `synchronize` (tests) la dejaba sin zona, y desde
   // US-07.01 `ultimosCambiosPorTipo` devuelve este instante para compararlo.
-  @CreateDateColumn({ name: 'ocurrido_en', type: 'timestamptz' })
+  //
+  // US-08 (DT-47, migración 1750000023000): `clock_timestamp()` y no `now()`.
+  // Es la hora de la ESCRITURA: un cambio que esperó el bloqueo de la cita
+  // queda después del que lo hizo esperar, y dos cambios de la misma
+  // transacción quedan en orden. Solo sirve si el `INSERT` no manda la
+  // columna: `toPersistence` no la incluye (TypeORM escribe `DEFAULT`).
+  @CreateDateColumn({
+    name: 'ocurrido_en',
+    type: 'timestamptz',
+    default: () => 'clock_timestamp()',
+  })
   ocurridoEn: Date;
 }

@@ -1,5 +1,12 @@
+import {
+  Desenlace,
+  DESENLACES,
+  dentroDelPlazoDeCorreccion,
+} from './correccion-cierre';
 import { CitaAunNoComienzaError } from './exceptions/cita-aun-no-comienza.error';
+import { PlazoCorreccionVencidoError } from './exceptions/plazo-correccion-vencido.error';
 import { TransicionEstadoInvalidaError } from './exceptions/transicion-estado-invalida.error';
+import type { PrimerCierre } from './primer-cierre';
 
 export enum EstadoCita {
   PENDIENTE = 'pendiente',
@@ -25,7 +32,9 @@ export enum OrigenCita {
   SOLICITUD_PUBLICA = 'solicitud_publica',
 }
 
-// Estados terminales: de ellos no sale ninguna transición.
+// Estados terminales: de ellos no sale ninguna transición, salvo la
+// corrección de un cierre (US-08, ADR-14 E9): entre `asistio`, `no_asistio` y
+// `ghosting`, dentro de 7 días desde el primer cierre. Una cancelada nunca.
 const ESTADOS_TERMINALES: ReadonlySet<EstadoCita> = new Set([
   EstadoCita.CANCELADA,
   EstadoCita.ASISTIO,
@@ -41,6 +50,17 @@ const ESTADOS_TERMINALES: ReadonlySet<EstadoCita> = new Set([
 export const ESTADOS_VIGENTES: readonly EstadoCita[] = [
   EstadoCita.PENDIENTE,
   EstadoCita.CONFIRMADA,
+];
+
+/**
+ * Estados de una cita CERRADA con un desenlace (asistió o no): los únicos cuyo
+ * cierre se puede corregir (US-08, ADR-14 E9). `cancelada` no está: una
+ * cancelada nunca se corrige.
+ */
+export const ESTADOS_CON_CIERRE: readonly EstadoCita[] = [
+  EstadoCita.ASISTIO,
+  EstadoCita.NO_ASISTIO,
+  EstadoCita.GHOSTING,
 ];
 
 /**
@@ -60,6 +80,8 @@ export const DURACION_MAXIMA_MIN = 1440;
  * `inasistencia` sobre una `pendiente` (el profesional; el dominio decide el
  * destino según el estado de origen) o el job G1 (el sistema, con
  * `marcarGhosting`).
+ *
+ * `corregirCierre` (US-08) = `PATCH /citas/:id/corregir-cierre`.
  */
 export type AccionCita =
   | 'confirmar'
@@ -67,7 +89,8 @@ export type AccionCita =
   | 'reagendar'
   | 'asistencia'
   | 'inasistencia'
-  | 'editar';
+  | 'editar'
+  | 'corregirCierre';
 
 // Datos necesarios para crear una cita nueva (estado inicial siempre pendiente).
 export interface CrearCitaProps {
@@ -199,11 +222,16 @@ export class Cita {
    *
    * `ahora` es OBLIGATORIO (sin valor por defecto, para que nadie lo olvide):
    * `asistencia` e `inasistencia` solo se anuncian desde la hora de inicio
-   * (`yaComenzo`). Lo demás no depende del reloj.
+   * (`yaComenzo`), y `corregirCierre` solo dentro del plazo.
+   *
+   * `cierre` (US-08): el primer cierre de la bitácora. Solo con él se puede
+   * anunciar `corregirCierre` (en `asistio`, `no_asistio` o `ghosting`, con
+   * `ahora < primerCierre + 7 días`). Sin él (el portal y los llamadores que
+   * no lo leen) la respuesta es la de siempre.
    *
    * El orden es estable (el de la lista) para que el cliente pueda comparar.
    */
-  accionesPermitidas(ahora: Date): AccionCita[] {
+  accionesPermitidas(ahora: Date, cierre?: PrimerCierre | null): AccionCita[] {
     const guardas: ReadonlyArray<readonly [AccionCita, () => boolean]> = [
       ['confirmar', () => this.puedeConfirmar()],
       ['cancelar', () => this.puedeCancelar()],
@@ -211,6 +239,7 @@ export class Cita {
       ['asistencia', () => this.puedeMarcarAsistencia(ahora)],
       ['inasistencia', () => this.puedeMarcarInasistencia(ahora)],
       ['editar', () => this.puedeEditar()],
+      ['corregirCierre', () => this.puedeCorregirCierre(ahora, cierre ?? null)],
     ];
     return guardas.filter(([, puede]) => puede()).map(([accion]) => accion);
   }
@@ -298,7 +327,7 @@ export class Cita {
    * días ya terminados: la regla vive aquí, no en la consulta.
    *
    * @throws TransicionEstadoInvalidaError si la cita no está `pendiente`
-   *   (primero el estado: de un terminal no se sale).
+   *   (primero el estado: de un terminal no se sale, salvo `corregirCierre`).
    * @throws CitaAunNoComienzaError si `ahora` es anterior al `inicio`.
    */
   marcarGhosting(ahora: Date): void {
@@ -308,6 +337,55 @@ export class Cita {
       'marcarGhosting',
     );
     this._estado = EstadoCita.GHOSTING;
+  }
+
+  /**
+   * Corrige el desenlace de una cita ya cerrada (US-08, DT-48; ADR-14 E9). Es
+   * la ÚNICA salida de un estado terminal, y solo entre `asistio`,
+   * `no_asistio` y `ghosting`.
+   *
+   * Destino: `asistio` → `asistio`; `no_asistio` → `no_asistio` si el primer
+   * cierre fue desde `confirmada`, si no `ghosting` (E9.4). Devuelve el
+   * destino.
+   *
+   * Orden de las guardas:
+   *  1. estado ∉ {asistio, no_asistio, ghosting} (también `cancelada`) →
+   *     `TransicionEstadoInvalidaError`;
+   *  2. sin primer cierre (dato inconsistente) → `TransicionEstadoInvalidaError`;
+   *  3. `ahora ≥ primerCierre + 7 días` → `PlazoCorreccionVencidoError`;
+   *  4. destino = estado actual (corrección vacía) → `TransicionEstadoInvalidaError`.
+   *
+   * @throws RangeError si `desenlace` no es `asistio` ni `no_asistio` (el DTO
+   *   ya lo impide: es un error de programación).
+   */
+  corregirCierre(
+    desenlace: Desenlace,
+    ahora: Date,
+    cierre: PrimerCierre | null,
+  ): EstadoCita {
+    if (!DESENLACES.includes(desenlace)) {
+      throw new RangeError(
+        'Cita.corregirCierre: el desenlace debe ser "asistio" o "no_asistio"',
+      );
+    }
+    this.exigir(this.estadoAdmiteCorreccion(), 'corregirCierre');
+    if (cierre === null) {
+      throw new TransicionEstadoInvalidaError(this._estado, 'corregirCierre');
+    }
+    if (!dentroDelPlazoDeCorreccion(cierre, ahora)) {
+      throw new PlazoCorreccionVencidoError();
+    }
+
+    const destino =
+      desenlace === 'asistio'
+        ? EstadoCita.ASISTIO
+        : cierre.estadoAnterior === EstadoCita.CONFIRMADA
+          ? EstadoCita.NO_ASISTIO
+          : EstadoCita.GHOSTING;
+    this.exigir(destino !== this._estado, 'corregirCierre');
+
+    this._estado = destino;
+    return destino;
   }
 
   // -------------------------------------------------------------------
@@ -345,6 +423,25 @@ export class Cita {
 
   private puedeEditar(): boolean {
     return !this.esTerminal();
+  }
+
+  // Corrección de un cierre (US-08): estado con desenlace, primer cierre
+  // conocido y dentro del plazo. Siempre queda al menos un desenlace distinto
+  // del actual, así que no hace falta mirar cuál.
+  private puedeCorregirCierre(
+    ahora: Date,
+    cierre: PrimerCierre | null,
+  ): boolean {
+    return (
+      this.estadoAdmiteCorreccion() &&
+      cierre !== null &&
+      dentroDelPlazoDeCorreccion(cierre, ahora)
+    );
+  }
+
+  // `asistio`, `no_asistio` o `ghosting`: nunca `cancelada` ni una vigente.
+  private estadoAdmiteCorreccion(): boolean {
+    return ESTADOS_CON_CIERRE.includes(this._estado);
   }
 
   // Condición de estado de la asistencia y la inasistencia (US-07.01, H1):

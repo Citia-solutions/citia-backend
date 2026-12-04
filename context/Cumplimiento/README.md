@@ -172,6 +172,13 @@ DT-16 avanzan con US-11, en la rama `feature/terminos-paciente`, sin release; en
 
 ### P3 — antes de desbloquear US-07.02 y US-07.03
 
+> **2026-12-02:** desde ese día P3 es la condición de la **calificación del paciente (US-07.04)** y de las
+> **acciones (US-07.03)**. El usuario desbloqueó **US-07.02 · riesgo de la cita**, que usa solo señales de la cita
+> (las que los términos 1.0 ya informan) y no califica a la persona
+> ([enmienda de ADR-14](../Decisions/ADR-14.md#enmienda-2026-12-02-riesgo-de-la-cita-sin-calificar-al-paciente), E3).
+> No es una opinión legal; la calificación, además, solo valdrá para quien acepte él mismo los términos v2.0. El
+> título se deja igual para no romper enlaces.
+
 No hay deuda nueva: es la condición del bloqueo y vive en
 [ADR-14 § Contexto legal](../Decisions/ADR-14.md#contexto-legal-a-validar-por-un-abogado).
 

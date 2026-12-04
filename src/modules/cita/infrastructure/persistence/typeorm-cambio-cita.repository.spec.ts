@@ -170,4 +170,79 @@ describe('TypeOrmCambioCitaRepository', () => {
       expect(repoOrm.query).not.toHaveBeenCalled();
     });
   });
+
+  describe('historialDeCita: orden (US-08, F7)', () => {
+    it('debería ordenar por ocurridoEn ASC y desempatar por id ASC, filtrando por cita y tenant', async () => {
+      // Act
+      await repositorio.historialDeCita('cita-1', 'tenant-1');
+
+      // Assert
+      expect(repoOrm.find).toHaveBeenCalledWith({
+        where: { citaId: 'cita-1', tenantId: 'tenant-1' },
+        order: { ocurridoEn: 'ASC', id: 'ASC' },
+      });
+    });
+  });
+
+  describe('primerCierre (US-08, DT-48)', () => {
+    it('debería pedir el cierre más antiguo (asistio | no_asistio | ghosting) de la cita en el tenant, desempatando por id', async () => {
+      // Act
+      await repositorio.primerCierre('cita-1', 'tenant-1');
+
+      // Assert
+      expect(sql(repoOrm.query)).toBe(
+        `SELECT "ocurrido_en" AS "ocurridoEn", "estado_anterior"::text AS "estadoAnterior" FROM "cambios_cita" WHERE "cita_id" = $1 AND "tenant_id" = $2 AND "tipo"::text = ANY($3::text[]) ORDER BY "ocurrido_en" ASC, "id" ASC LIMIT 1`,
+      );
+      expect(repoOrm.query.mock.calls[0][1]).toEqual([
+        'cita-1',
+        'tenant-1',
+        ['asistio', 'no_asistio', 'ghosting'],
+      ]);
+    });
+
+    it('debería devolver { ocurridoEn, estadoAnterior } del primer cierre', async () => {
+      // Arrange
+      const cuando = new Date('2026-11-20T15:00:00Z');
+      repoOrm.query.mockResolvedValue([
+        { ocurridoEn: cuando, estadoAnterior: EstadoCita.PENDIENTE },
+      ]);
+
+      // Act
+      const cierre = await repositorio.primerCierre('cita-1', 'tenant-1');
+
+      // Assert
+      expect(cierre).toEqual({
+        ocurridoEn: cuando,
+        estadoAnterior: EstadoCita.PENDIENTE,
+      });
+    });
+
+    it('debería devolver null sin cierres en la bitácora', async () => {
+      // Act & Assert
+      expect(await repositorio.primerCierre('cita-1', 'tenant-1')).toBeNull();
+    });
+
+    it('debería devolver null si el primer cierre no trae estado_anterior (dato inconsistente)', async () => {
+      // Arrange
+      repoOrm.query.mockResolvedValue([
+        { ocurridoEn: new Date('2026-11-20T15:00:00Z'), estadoAnterior: null },
+      ]);
+
+      // Act & Assert
+      expect(await repositorio.primerCierre('cita-1', 'tenant-1')).toBeNull();
+    });
+
+    it('debería consultar con el repositorio del EntityManager cuando recibe tx', async () => {
+      // Arrange
+      const repoTx = { query: jest.fn().mockResolvedValue([]) };
+      const tx = { getRepository: () => repoTx } as unknown as EntityManager;
+
+      // Act
+      await repositorio.primerCierre('cita-1', 'tenant-1', tx);
+
+      // Assert
+      expect(repoTx.query).toHaveBeenCalledTimes(1);
+      expect(repoOrm.query).not.toHaveBeenCalled();
+    });
+  });
 });

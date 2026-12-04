@@ -77,12 +77,15 @@ Los `*.spec.ts` unitarios van junto a cada archivo. `domain/` y `application/` n
 TypeORM ni `class-validator` (lo comprueba `src/arquitectura.spec.ts`); los servicios se instancian en el
 módulo con `useFactory` + `inject`, y los puertos son el token de inyección.
 
-> Estado actual (2026-11-20): módulos `auth`, `cita`, `paciente`, `portal-paciente`, `recordatorio`,
+> Estado actual (2026-12-02): módulos `auth`, `cita`, `paciente`, `portal-paciente`, `recordatorio`, `riesgo`,
 > `solicitud`, `soporte`, `tenant` y `usuario`, más `src/shared/` (configuración y validación del entorno,
-> logs, límite de tasa, outbox y planificador) y 23 migraciones. En producción hasta la Fase 3, US-07.01 y la
+> logs, límite de tasa, outbox y planificador) y 25 migraciones. En producción hasta la Fase 3, US-07.01 y la
 > Fase 7 (US-10, desde el 2026-11-01; cierre pendiente de las pruebas manuales) y US-11 (términos del paciente,
-> ADR-16, desde el 2026-11-16, verificada en production). El estado de cada fase
-> está en `context/ROADMAP.md`.
+> ADR-16, desde el 2026-11-16, verificada en production). **Implementadas en la rama `feature/fase6-ficha-riesgo`,
+> sin release:** la Fase 6 (US-08 reducida: ficha del paciente, corrección de un cierre, citas sin cerrar; migración
+> `1750000023000`) y US-07.02 (riesgo de la cita: módulo `riesgo`, migración `1750000024000`, tarea
+> `riesgo.evaluacion` y la variable `RIESGO_CITA_ACTIVO`, prendida por defecto). `src/lectores-sql.spec.ts` vigila
+> los lectores SQL de tablas ajenas (ADR-17, propuesto). El estado de cada fase está en `context/ROADMAP.md`.
 
 ### Convención: contexto por módulo (CLAUDE.md local)
 
@@ -91,7 +94,7 @@ Cuando un módulo crezca y tenga reglas/estructura/endpoints propios, **crea un
 existentes, convenciones locales y notas importantes. Claude lo carga
 automáticamente al trabajar en esa carpeta, dando contexto aislado y reduciendo
 tokens. No crees un CLAUDE.md para carpetas sin reglas especiales. Hoy lo tienen
-`cita`, `paciente`, `portal-paciente`, `recordatorio`, `solicitud`, `soporte` y `usuario`.
+`cita`, `paciente`, `portal-paciente`, `recordatorio`, `riesgo`, `solicitud`, `soporte` y `usuario`.
 
 ## Sub-Agentes Disponibles
 

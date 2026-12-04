@@ -22,6 +22,10 @@ import { CitaRepository } from '../../src/modules/cita/domain/cita.repository';
 import { EnlaceCita } from '../../src/modules/cita/domain/enlace-cita.entity';
 import { EnlaceCitaRepository } from '../../src/modules/cita/domain/enlace-cita.repository';
 import {
+  PrimerCierre,
+  TIPOS_CIERRE,
+} from '../../src/modules/cita/domain/primer-cierre';
+import {
   AceptacionTerminos,
   CANALES_DEL_TITULAR,
   CanalAceptacion,
@@ -176,6 +180,35 @@ export class InMemoryCitaRepository extends CitaRepository {
         .map(clonarCita),
     );
   }
+
+  // Como el adaptador: pendiente|confirmada ya empezadas, `inicio` desc (a
+  // igual inicio, `id` desc), hasta `limite`.
+  buscarSinCerrar(
+    usuarioId: string,
+    tenantId: string,
+    ahora: Date,
+    limite: number,
+  ): Promise<Cita[]> {
+    if (!Number.isInteger(limite) || limite < 1) return Promise.resolve([]);
+    return Promise.resolve(
+      [...this.citas.values()]
+        .filter(
+          (c) =>
+            c.tenantId === tenantId &&
+            c.usuarioId === usuarioId &&
+            (c.estado === EstadoCita.PENDIENTE ||
+              c.estado === EstadoCita.CONFIRMADA) &&
+            c.inicio.getTime() <= ahora.getTime(),
+        )
+        .sort(
+          (a, b) =>
+            b.inicio.getTime() - a.inicio.getTime() ||
+            (a.id < b.id ? 1 : a.id > b.id ? -1 : 0),
+        )
+        .slice(0, limite)
+        .map(clonarCita),
+    );
+  }
 }
 
 export class InMemoryCambioCitaRepository extends CambioCitaRepository {
@@ -226,6 +259,31 @@ export class InMemoryCambioCitaRepository extends CambioCitaRepository {
       }
     }
     return Promise.resolve(resultado);
+  }
+
+  // El cierre más antiguo (`ocurridoEn`; a igual instante, el primero
+  // insertado). Sin `estadoAnterior` → null, como el adaptador.
+  primerCierre(citaId: string, tenantId: string): Promise<PrimerCierre | null> {
+    let primero: CambioCita | undefined;
+    for (const c of this.cambios) {
+      if (
+        c.citaId !== citaId ||
+        c.tenantId !== tenantId ||
+        !TIPOS_CIERRE.includes(c.tipo)
+      ) {
+        continue;
+      }
+      if (!primero || c.ocurridoEn.getTime() < primero.ocurridoEn.getTime()) {
+        primero = c;
+      }
+    }
+    if (!primero || primero.estadoAnterior === null) {
+      return Promise.resolve(null);
+    }
+    return Promise.resolve({
+      ocurridoEn: primero.ocurridoEn,
+      estadoAnterior: primero.estadoAnterior,
+    });
   }
 }
 

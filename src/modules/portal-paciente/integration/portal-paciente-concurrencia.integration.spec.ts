@@ -13,11 +13,13 @@ import { CitasService } from '../../cita/application/citas.service';
 import { EnlaceCitaNoValidoError } from '../../cita/application/enlace-cita-no-valido.error';
 import { EnlacesCitaService } from '../../cita/application/enlaces-cita.service';
 import { CitaModule } from '../../cita/cita.module';
+import { CambioCitaRepository } from '../../cita/domain/cambio-cita.repository';
 import { CitaRepository } from '../../cita/domain/cita.repository';
 import { EnlaceCitaRepository } from '../../cita/domain/enlace-cita.repository';
 import { PedidoPor } from '../../cita/domain/cambio-cita.entity';
 import { TransicionEstadoInvalidaError } from '../../cita/domain/exceptions/transicion-estado-invalida.error';
 import { PacientesService } from '../../paciente/application/pacientes.service';
+import { PacienteRepository } from '../../paciente/domain/paciente.repository';
 import { BandejaSolicitudesService } from '../../solicitud/application/bandeja-solicitudes.service';
 import { SolicitudesOtraHoraService } from '../../solicitud/application/solicitudes-otra-hora.service';
 import { SolicitudCita } from '../../solicitud/domain/solicitud-cita.entity';
@@ -53,6 +55,11 @@ import { PortalPacienteModule } from '../portal-paciente.module';
  *    una solicitud del MISMO paciente (solicitud → paciente → cita nueva), en
  *    los dos órdenes, sin interbloqueo; dos `aceptar-terminos` a la vez → una
  *    fila; y si el registro falla en la bandeja, no queda nada.
+ *  - DT-47 (US-08): la bandeja (transacción empezada ANTES) espera el bloqueo
+ *    de la cita mientras el profesional confirma: con `ocurrido_en DEFAULT
+ *    clock_timestamp()` la bitácora deja `confirmada` antes que `reagendada` y
+ *    `confirmadaPor` no se equivoca; con `now()` (control) se invierte. Y dos
+ *    cambios en la MISMA transacción quedan distintos y en orden.
  *
  * ⚠️ REQUIERE PostgreSQL real (vars TEST_DB_*), con synchronize/dropSchema.
  * Corre con `npm run test:integration` (en serie: comparte `citia_test`).
@@ -1118,6 +1125,177 @@ describe('Portal del paciente: concurrencia contra PostgreSQL (integration)', ()
         [solicitud.id],
       );
       expect(fila).toEqual({ estado: 'recibida', citaId: null });
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // DT-47 (US-08): `cambios_cita.ocurrido_en` es la hora de la ESCRITURA
+  // (`clock_timestamp()`), no la del inicio de la transacción (`now()`). El
+  // escenario de la deuda: la bandeja empieza su transacción, bloquea la
+  // solicitud y espera la cita mientras el profesional la confirma desde el
+  // voucher. Con `now()` el `reagendada` quedaba fechado ANTES que el
+  // `confirmada` (orden invertido) y `confirmadaPor` contaba una confirmación
+  // de la hora anterior.
+  describe('DT-47: la bitácora en el orden real de escritura', () => {
+    /** Un CitasService del profesional que trabaja en la tx abierta en `qr`. */
+    const citasEn = (qr: QueryRunner): CitasService =>
+      new CitasService(
+        citaRepo,
+        modulo.get(CambioCitaRepository),
+        modulo.get(PacienteRepository),
+        pacientes,
+        enLaAbierta(qr),
+        modulo.get(PublicadorEventos),
+        'America/Santiago',
+      );
+
+    const ordenDe = (citaId: string) =>
+      datos.query<{ tipo: string; ocurridoEn: Date }[]>(
+        `SELECT tipo::text AS tipo, ocurrido_en AS "ocurridoEn"
+           FROM cambios_cita WHERE cita_id = $1
+          ORDER BY ocurrido_en, id`,
+        [citaId],
+      );
+
+    const cerrarAbiertas = async (): Promise<void> => {
+      for (const qr of abiertas) {
+        if (qr.isTransactionActive) await qr.rollbackTransaction();
+        if (!qr.isReleased) await qr.release();
+      }
+      abiertas = [];
+    };
+
+    /**
+     * El escenario de la deuda: petición de otra hora abierta; la bandeja
+     * empieza su transacción PRIMERO; el profesional confirma (tx abierta, la
+     * cita bloqueada); la bandeja acepta, bloquea la solicitud y espera la
+     * cita; el profesional confirma y la bandeja termina. Después la cita
+     * empieza y el profesional marca asistencia (estado con `confirmadaPor`).
+     */
+    const escenarioDeLaDeuda = async (): Promise<string> => {
+      const citaId = await crearCita();
+      const token = await emitirToken(citaId);
+      await portal.pedirOtraHora(token, { preferencia: 'tardes' });
+      const [{ id: solicitudId }] = await datos.query<{ id: string }[]>(
+        'SELECT id::text AS id FROM solicitudes_cita WHERE cita_origen_id = $1',
+        [citaId],
+      );
+
+      const deLaBandeja = await abrirTx();
+      // Fija el inicio de su transacción (now()) antes que el del profesional.
+      await deLaBandeja.query('SELECT pg_sleep(0.02)');
+      const delProfesional = await abrirTx();
+      await citasEn(delProfesional).confirmar(citaId, profesional);
+
+      const acepta = observar(
+        bandejaEn(deLaBandeja).aceptar(
+          solicitudId,
+          { inicio: enDias(7).toISOString() },
+          profesional,
+        ),
+      );
+      await esperarBloqueo();
+      expect(acepta.terminada()).toBe(false);
+      await delProfesional.commitTransaction();
+      await acepta.promesa;
+      await deLaBandeja.commitTransaction();
+
+      // La cita (ya en la hora nueva) empieza y la paciente llega.
+      await datos.query(
+        `UPDATE citas SET inicio = now() - interval '1 minute' WHERE id = $1`,
+        [citaId],
+      );
+      await citas.marcarAsistencia(citaId, profesional);
+      return citaId;
+    };
+
+    it('la bandeja espera el bloqueo mientras el profesional confirma: confirmada queda ANTES que reagendada y confirmadaPor ya no se equivoca', async () => {
+      // Act
+      const citaId = await escenarioDeLaDeuda();
+
+      // Assert — el orden real, con instantes estrictamente crecientes
+      const orden = await ordenDe(citaId);
+      expect(orden.map((c) => c.tipo)).toEqual([
+        'creada',
+        'confirmada',
+        'reagendada',
+        'asistio',
+      ]);
+      for (let i = 1; i < orden.length; i++) {
+        expect(orden[i].ocurridoEn.getTime()).toBeGreaterThan(
+          orden[i - 1].ocurridoEn.getTime(),
+        );
+      }
+      exigirBitacoraCoherente(await bitacoraDe(citaId));
+      // La confirmación era de la hora anterior: el voucher no la muestra.
+      const detalle = await citas.detalle(citaId, profesional);
+      expect(detalle.estado).toBe('asistio');
+      expect(detalle.confirmadaPor).toBeNull();
+      // El historial de la cita sale en el mismo orden.
+      expect(
+        (await citas.historial(citaId, profesional)).map((c) => c.tipo),
+      ).toEqual(['creada', 'confirmada', 'reagendada', 'asistio']);
+    });
+
+    it('control: con DEFAULT now() (lo de antes) el mismo escenario invierte el orden y confirmadaPor se equivoca', async () => {
+      await datos.query(
+        'ALTER TABLE cambios_cita ALTER COLUMN ocurrido_en SET DEFAULT now()',
+      );
+      try {
+        // Act
+        const citaId = await escenarioDeLaDeuda();
+
+        // Assert — lo que describe DT-47
+        expect((await ordenDe(citaId)).map((c) => c.tipo)).toEqual([
+          'creada',
+          'reagendada',
+          'confirmada',
+          'asistio',
+        ]);
+        expect((await citas.detalle(citaId, profesional)).confirmadaPor).toBe(
+          'profesional',
+        );
+      } finally {
+        // Sin transacciones abiertas: el ALTER no debe esperar candados.
+        await cerrarAbiertas();
+        await datos.query(
+          'ALTER TABLE cambios_cita ALTER COLUMN ocurrido_en SET DEFAULT clock_timestamp()',
+        );
+      }
+    });
+
+    it('dos cambios en la MISMA transacción quedan con ocurrido_en distintos y en el orden de escritura', async () => {
+      // Arrange
+      const citaId = await crearCita();
+      const tx = await abrirTx();
+      const enLaMisma = citasEn(tx);
+
+      // Act — sin pausa entre los dos
+      await enLaMisma.confirmar(citaId, profesional);
+      await enLaMisma.reagendar(
+        citaId,
+        { inicio: enDias(5).toISOString() },
+        profesional,
+      );
+      await tx.commitTransaction();
+
+      // Assert
+      const orden = await ordenDe(citaId);
+      expect(orden.map((c) => c.tipo)).toEqual([
+        'creada',
+        'confirmada',
+        'reagendada',
+      ]);
+      expect(orden[2].ocurridoEn.getTime()).toBeGreaterThan(
+        orden[1].ocurridoEn.getTime(),
+      );
+      // Y el esquema de los tests (synchronize) lo declara igual que la migración.
+      const [{ defecto }] = await datos.query<{ defecto: string }[]>(
+        `SELECT column_default AS defecto FROM information_schema.columns
+          WHERE table_schema = 'public' AND table_name = 'cambios_cita'
+            AND column_name = 'ocurrido_en'`,
+      );
+      expect(defecto).toBe('clock_timestamp()');
     });
   });
 });

@@ -12,21 +12,25 @@ import { PacienteRepository } from '../paciente/domain/paciente.repository';
 import { CierreGhostingService } from './application/cierre-ghosting.service';
 import { CitasService } from './application/citas.service';
 import { EnlacesCitaService } from './application/enlaces-cita.service';
+import { FichaPacienteService } from './application/ficha-paciente.service';
 import { CambioCitaRepository } from './domain/cambio-cita.repository';
 import { CandidatasGhosting } from './domain/candidatas-ghosting';
 import { CitaRepository } from './domain/cita.repository';
 import { DerivadorTokenEnlace } from './domain/derivador-token-enlace';
 import { EnlaceCitaRepository } from './domain/enlace-cita.repository';
+import { LectorHistorialPaciente } from './domain/lector-historial-paciente';
 import { CambioCitaOrmEntity } from './infrastructure/persistence/cambio-cita.orm-entity';
 import { CitaOrmEntity } from './infrastructure/persistence/cita.orm-entity';
 import { EnlaceCitaOrmEntity } from './infrastructure/persistence/enlace-cita.orm-entity';
 import { SqlCandidatasGhosting } from './infrastructure/persistence/sql-candidatas-ghosting';
+import { SqlLectorHistorialPaciente } from './infrastructure/persistence/sql-lector-historial-paciente';
 import { TypeOrmCambioCitaRepository } from './infrastructure/persistence/typeorm-cambio-cita.repository';
 import { TypeOrmCitaRepository } from './infrastructure/persistence/typeorm-cita.repository';
 import { TypeOrmEnlaceCitaRepository } from './infrastructure/persistence/typeorm-enlace-cita.repository';
 import { claveEnlaceCita } from './infrastructure/seguridad/clave-enlace-cita';
 import { HmacDerivadorTokenEnlace } from './infrastructure/seguridad/hmac-derivador-token-enlace';
 import { CitasController } from './presentation/citas.controller';
+import { FichaPacienteController } from './presentation/ficha-paciente.controller';
 
 @Module({
   imports: [
@@ -44,7 +48,10 @@ import { CitasController } from './presentation/citas.controller';
     // TransactionRunner: agendar escribe en dos tablas y debe ser atomico.
     SharedModule,
   ],
-  controllers: [CitasController],
+  // FichaPacienteController (US-08, F1): `GET /pacientes/:id` y
+  // `GET /pacientes/:id/citas`. Comparte el prefijo con `PacientesController`
+  // (módulo `paciente`, POST y PATCH): métodos distintos, sin choque.
+  controllers: [CitasController, FichaPacienteController],
   providers: [
     {
       provide: CitasService,
@@ -140,6 +147,27 @@ import { CitasController } from './presentation/citas.controller';
       // `recordatorios` y `solicitudes_cita` sin importar sus módulos.
       provide: CandidatasGhosting,
       useClass: SqlCandidatasGhosting,
+    },
+    {
+      // Ficha del paciente (US-08, F2): contadores de 12 meses e historial
+      // paginado. Solo lectura, solo `citas` y `cambios_cita`.
+      provide: LectorHistorialPaciente,
+      useClass: SqlLectorHistorialPaciente,
+    },
+    {
+      // Ficha del paciente (US-08, F1): caso de uso sin Nest (ADR-02).
+      provide: FichaPacienteService,
+      useFactory: (
+        pacientes: PacienteRepository,
+        lector: LectorHistorialPaciente,
+        config: ConfigService,
+      ) =>
+        new FichaPacienteService(
+          pacientes,
+          lector,
+          config.get<string>('APP_TZ', 'America/Santiago'),
+        ),
+      inject: [PacienteRepository, LectorHistorialPaciente, ConfigService],
     },
     {
       // Caso de uso del job G1 sin Nest (ADR-02): se arma con fábrica. Lo
