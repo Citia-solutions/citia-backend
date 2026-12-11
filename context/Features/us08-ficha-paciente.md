@@ -5,22 +5,29 @@
 **Historia:** US-08 (RF-01), **reducida** por decisión del usuario (P6 a P10, 2026-12-02): ficha sin notas y sin lista
 de pacientes · es la **entrega 1** de la rama `feature/fase6-ficha-riesgo`; la entrega 2 es
 [US-07.02 · riesgo de la cita](us0702-riesgo-cita.md)
-**Estado:** 🔶 **implementada en `feature/fase6-ficha-riesgo`, sin release** (2026-12-02) · sin PR a `develop` todavía ·
-verificación manual pendiente en staging y production ([abajo](#verificación-manual-pendiente))
+**Estado:** ✅ **en producción desde el 2026-12-04** (backend citia-backend#28, `dddaba1`, mergeado a las 18:21:44 UTC;
+frontend citia-frontend#25, `d1188d4`, a las 18:17:59 UTC: **el frontend salió primero**, al revés del orden previsto,
+[incidente](us0702-riesgo-cita.md#incidente-el-frontend-salió-primero)) · **verificada en production** el 2026-12-04 con
+la cuenta de prueba ([abajo](#verificación-en-production-2026-12-04)); **staging no se probó** · cierre pendiente, junto
+con US-07.02, de las [pruebas de etapas del 2026-12-07](us0702-riesgo-cita.md#pruebas-de-etapas-de-ausencia-en-production-2026-12-07) · *antes (2026-12-02 → 2026-12-04): «🔶 implementada en `feature/fase6-ficha-riesgo`,
+sin release»; en `develop` (staging) desde el 2026-12-02 a las 23:31 de Chile (PR #27)*
 **Pruebas (2026-12-02, corrida completa de la rama en `aea5103`, con US-07.02):** **3016** unitarios (158 suites),
 **400** de integración (22 suites) y **494** e2e (22 suites) en verde contra Postgres local, con `npm run lint` y
 `npm run build` limpios; los e2e, con la autorización del usuario ([abajo](#tests-y-verificación))
 **Commits:** `b9c24e3` (diseño), `a2bc366` (persistencia y DT-47), `6efc28d` (dominio, API y DTO), `cba39c0`
-(Definición de Terminado) · filas 161, 162, 164 y 167 de la [TRAZABILIDAD](../TRAZABILIDAD.md) · en el frontend:
-`b6bf759` (fila 169), con su documentación en `citia-frontend/context/Features/ficha-paciente.md`
+(Definición de Terminado) · `1e2b982` (merge a `develop`, PR #27), `dddaba1` (release a `main`, PR #28) · filas 161, 162,
+164, 167 y 171–173 de la [TRAZABILIDAD](../TRAZABILIDAD.md) · en el frontend: `b6bf759` (fila 169), su merge `afdf1a7`
+(citia-frontend#24) y su release `d1188d4` (citia-frontend#25), con su documentación en
+`citia-frontend/context/Features/ficha-paciente.md`
 **ADRs:** [14](../Decisions/ADR-14.md) (enmienda E9: la corrección y la lista; E10: la ficha no es la calificación; E11:
 aislamiento) · [04](../Decisions/ADR-04.md) §2 (la única salida de un terminal) · [17](../Decisions/ADR-17.md)
 (propuesto: el lector de la ficha queda en el inventario) · replica [02](../Decisions/ADR-02.md) y
 [07](../Decisions/ADR-07.md)
 
 > El porqué está en la enmienda de ADR-14; el contrato completo (decisiones P y F, SQL, DTO, orden por agente y
-> Definición de Terminado), en el plan US-08. Este documento resume **lo que existe en el código de la rama** y, en
-> [Desviaciones del contrato](#desviaciones-del-contrato), dónde se apartó de él. **Ninguna desviación rediseña.** Las
+> Definición de Terminado), en el plan US-08. Este documento resume **lo que existe en el código** (en production desde
+> el 2026-12-04; *antes: «de la rama»*) y, en [Desviaciones del contrato](#desviaciones-del-contrato), dónde se apartó
+> de él. **Ninguna desviación rediseña.** Las
 > reglas locales para los agentes viven en el `CLAUDE.md` de `cita` (y una línea en el de `paciente`).
 
 ---
@@ -193,18 +200,44 @@ las suites de arriba; cobertura de lo nuevo de US-08 ~98 % de sentencias. **Sin 
 autorización del usuario. *Referencia anterior, US-11 (2026-11-14): 2577, 316 y 418.*
 
 **Frontend (`b6bf759`):** `npm run build` (vue-tsc + vite) limpio; no tiene suite de tests. Probado en el navegador con
-respuestas simuladas; **falta probarlo contra el backend real y en staging**.
+respuestas simuladas, después contra el backend de la rama en local (2026-12-02) y en production (2026-12-04); **en
+staging, no**. *(Antes, al 2026-12-02: «falta probarlo contra el backend real y en staging».)*
 
-### Verificación manual pendiente
+### Verificación manual
 
-Ninguna hecha al 2026-12-02. Es la [verificación manual mínima del plan](../US/08-ficha-paciente.md#verificación-manual-mínima):
+La [verificación manual mínima del plan](../US/08-ficha-paciente.md#verificación-manual-mínima) pedía staging y, después
+del release, production. **Staging no se probó** antes del release, aunque estaba en el checklist de los PR de release
+(citia-backend#28 y citia-frontend#25): la verificación se hizo en local y en production. *(Antes, al 2026-12-02, esta
+sección se llamaba «Verificación manual pendiente»: ninguna hecha.)*
 
-- **En staging:** (1) los Deploy Logs muestran la migración `1750000023000` y el arranque sin error; (2) marcar *No
-  asistió* en una cita ya empezada, ver *Corregir cierre* con la fecha límite y corregir a *Asistió*; (3) *Ver
-  paciente* desde ese voucher: contacto, contadores e historial, y la cita corregida no suma en *No confirmó ni llegó*;
-  (4) la card de citas sin cerrar muestra una `pendiente` de hoy ya empezada y, al marcarla, desaparece.
-- **En production**, después del release, solo lectura: el default de `ocurrido_en` es `clock_timestamp()` y el conteo
-  de correcciones (`estado_anterior` terminal); las dos consultas están en el plan.
+#### Verificación en local (2026-12-02)
+
+Backend y frontend de la rama contra `citia_dev`, todo bien: la corrección de un cierre con motivo y la ficha del
+paciente, junto con el riesgo de la cita de [US-07.02](us0702-riesgo-cita.md#verificación-en-local-2026-12-02). Corrida
+completa de tests: 3016 unitarios, 400 de integración y 494 e2e ([arriba](#tests-y-verificación)).
+
+#### Verificación en production (2026-12-04)
+
+En `app.citiahealth.cl`, con la **cuenta de prueba** `admin-clinica` (tenant `d10df7c3`), **no la del piloto**.
+
+| Qué | Lo que se hizo | Lo que se vio |
+|---|---|---|
+| Corrección de un cierre | una cita de *Paciente 3* del 2026-11-19, marcada *Asistió* y corregida a *No asistió* con motivo | la corrección se guardó; el voucher mostró el plazo *"hasta el viernes, 11 de diciembre a las 15:29"*: 7 días desde el primer cierre (2026-12-04, 15:29 de Chile) |
+| Ficha de *Paciente 3* | *Ver paciente* | **0** cambios de hora pedidos por el paciente, **2** *No confirmó ni llegó*, historial con **3** citas |
+| Consola del navegador | toda la prueba | sin errores |
+
+Las dos consultas de solo lectura del plan (el default `clock_timestamp()` de `ocurrido_en` y el conteo de
+correcciones) **no constan**; la migración `1750000023000` sí se vio aplicada en los Deploy Logs del arranque
+([release](#release-2026-12-04)). La card de citas sin cerrar no tiene una prueba propia anotada.
+
+**Pruebas de etapas (2026-12-07, production, cuenta de prueba):** Carla Muñoz (prueba F6) confirmó, quedó como *No
+asistió* y se corrigió a *Asistió* con motivo, con el plazo *"hasta el lunes, 14 de diciembre a las 19:01"*; su ficha
+quedó con 1 cita (*Asistió*) y *No confirmó ni llegó* en 0. La cita de Ana Torres (prueba F6) apareció en la card
+*Citas pasadas sin cerrar*, y el job G1 de las 00:40 la cerró como *Sin respuesta* y la sacó de la card (de 9 a 8).
+Detalle en
+[us0702 § Pruebas de etapas](us0702-riesgo-cita.md#pruebas-de-etapas-de-ausencia-en-production-2026-12-07).
+*(Antes, en el párrafo anterior: «la card de citas sin cerrar no tiene una prueba propia anotada»; ahora la tiene,
+ahí.)*
 
 ---
 
@@ -235,13 +268,32 @@ verificado, el frontend.
 
 ---
 
+## Release (2026-12-04)
+
+Mismo release que [US-07.02](us0702-riesgo-cita.md#release-2026-12-04), donde está la tabla de pasos completa. En
+resumen:
+
+- **A `develop` (staging):** backend citia-backend#27 (`1e2b982`) el 2026-12-03 a las 02:31:56 UTC (2026-12-02, 23:31
+  de Chile) y frontend citia-frontend#24 (`afdf1a7`) a las 02:32:13 UTC. **Staging no se probó.**
+- **A `main` (production):** frontend citia-frontend#25 (`d1188d4`) el **2026-12-04 a las 18:17:59 UTC** y backend
+  citia-backend#28 (`dddaba1`) a las **18:21:44 UTC**: **al revés del orden previsto**. El contenedor del backend arrancó
+  a las 18:23:15 UTC y aplicó `1750000023000` (`ClockTimestampEnCambiosCita`, la de esta entrega) y `1750000024000`
+  (*"23 migrations already loaded … 2 new"*).
+- **Incidente:** durante ~5 minutos (18:17:59 → 18:23:15 UTC) el frontend nuevo llamó rutas que el backend viejo no
+  tenía. Las de esta entrega: `GET /api/pacientes/:id` → **404** (*Ver paciente*) y `GET /api/citas/sin-cerrar` → **400**
+  (cayó en `GET /api/citas/:id` y `ParseUUIDPipe` lo rechazó, después de la autenticación). Agenda y citas existentes,
+  sin impacto; sin pérdida de datos. Detalle y lecciones en
+  [us0702 § Incidente](us0702-riesgo-cita.md#incidente-el-frontend-salió-primero).
+
+---
+
 ## Pendientes
 
 | Qué | Nota |
 |---|---|
-| PR a `develop` y release | la rama no tiene PR al 2026-12-02 |
-| Verificación manual | [arriba](#verificación-manual-pendiente), en staging y en production |
-| Cerrar DT-47 y DT-48 en su índice | quedan **resueltas en código** en la rama; se cierran con el release ([Deudas](../Deudas/README.md)) |
+| ~~PR a `develop` y release~~ | ✅ PR #27 a `develop` (2026-12-02) y release PR #28 a `main` (2026-12-04) ([arriba](#release-2026-12-04)) · *antes: «la rama no tiene PR al 2026-12-02»* |
+| Verificación manual | ✅ en local (2026-12-02) y en production (2026-12-04) ([arriba](#verificación-manual)); **staging, no** |
+| ~~Cerrar DT-47 y DT-48 en su índice~~ | ✅ **cerradas** con el release del 2026-12-04, en sus fichas y en el [índice](../Deudas/README.md) (2026-12-07) · *antes: «quedan resueltas en código; se cierran con el release»* |
 | [Q21](../PREGUNTAS-ABIERTAS.md#q21--editar-el-contacto-desde-la-ficha) | el contacto se edita desde el voucher, no desde la ficha (decisión del frontend; el usuario la revisa) |
 | [Q24](../PREGUNTAS-ABIERTAS.md#q24--índice-de-citas-por-paciente) | índice de `citas` por paciente ([DT-66](../Deudas/DT-66.md)) |
 | Las decisiones (AA) F1 a F7 | quedan para que el usuario las revise (el código las sigue) |
@@ -250,10 +302,11 @@ verificado, el frontend.
 
 ## Deudas técnicas asociadas
 
-**Resuelve en código (se cierran con el release):** [DT-47](../Deudas/DT-47.md) (`clock_timestamp()`, con la prueba de
+**Cierra (con el release del 2026-12-04; *antes: «resuelve en código, se cierran con el release»*):** [DT-47](../Deudas/DT-47.md) (`clock_timestamp()`, con la prueba de
 su escenario en verde) · [DT-48](../Deudas/DT-48.md) (la corrección en 7 días).
 
-**Contrae (con el release):** [DT-64](../Deudas/DT-64.md) (aislamiento solo por clínica).
+**Contrae (con el release):** [DT-64](../Deudas/DT-64.md) (aislamiento solo por clínica). *(2026-12-07: **abierta**,
+contraída con el release del 2026-12-04.)*
 
 **Detectó:** [DT-66](../Deudas/DT-66.md) (la ficha y el barrido del riesgo sin índice propio).
 

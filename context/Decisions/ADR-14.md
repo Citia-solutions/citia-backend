@@ -4,10 +4,12 @@
 
 **Fecha:** 2026-10-19 · decisiones de producto de US-07.02 aprobadas el 2026-10-30 · US-07.02 y US-07.03
 bloqueadas el 2026-10-30 · **enmienda del 2026-12-02** (riesgo de la cita sin calificar al paciente)
-**Estado (2026-12-02):** **Aceptado en lo que toca a US-07.01 (2026-10-19) y, desde el 2026-12-02, en lo que toca a
+**Estado (2026-12-07):** **Aceptado en lo que toca a US-07.01 (2026-10-19) y, desde el 2026-12-02, en lo que toca a
 US-07.02 · riesgo de la cita** (desbloqueada: [enmienda](#enmienda-2026-12-02-riesgo-de-la-cita-sin-calificar-al-paciente),
-plan [US-07.02](../US/07.02-riesgo-cita.md), en diseño) y a la **corrección de un cierre** (decisión 9, que pasa a
-US-08, plan [US-08](../US/08-ficha-paciente.md)) · **US-07.04 · calificación del paciente** (la etiqueta, el % y los
+plan [US-07.02](../US/07.02-riesgo-cita.md)) y a la **corrección de un cierre** (decisión 9, que pasa a
+US-08, plan [US-08](../US/08-ficha-paciente.md)); las dos, **en producción desde el 2026-12-04** (release
+citia-backend#28, `dddaba1`; *antes: «en diseño» (2026-12-02) y en la rama `feature/fase6-ficha-riesgo`, sin release
+(2026-12-02 → 2026-12-04)*) · **US-07.04 · calificación del paciente** (la etiqueta, el % y los
 conteos de la decisión 3) **espera los términos v2.0** y solo valdrá para quien los acepte él mismo · **US-07.03 ·
 acciones** sigue 🚧 y fuera de alcance · decisiones del usuario (arquitecto y dueño del producto) del 2026-12-02,
 P1 a P11 · la revisión legal ya no es la condición del riesgo de la cita (no perfila a la persona), y sigue siéndolo
