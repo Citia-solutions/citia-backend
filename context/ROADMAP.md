@@ -3,7 +3,16 @@
 Hoja de ruta de las historias de usuario (US-02 a US-10). Sirve para tener el orden, las
 dependencias y el estado real de cada pieza en un solo lugar.
 
-**Última revisión:** 2026-12-02, en la noche (**Fase 6 (US-08 reducida) y US-07.02 (riesgo de la cita) 🔶 implementadas
+**Última revisión:** 2026-12-07 (**Fase 6 (US-08 reducida) y US-07.02 (riesgo de la cita) ✅ en producción desde el
+2026-12-04**: a `develop` el 2026-12-02 (backend [PR #27](https://github.com/Citia-solutions/citia-backend/pull/27),
+`1e2b982`; frontend citia-frontend#24) y a `main` el 2026-12-04 (backend
+[PR #28](https://github.com/Citia-solutions/citia-backend/pull/28), `dddaba1`, a las 18:21 UTC; frontend
+citia-frontend#25, `d1188d4`, a las 18:17 UTC). **Incidente de orden:** el frontend salió primero y durante ~5 minutos
+llamó rutas que el backend viejo no tenía ([us0702 § Incidente](Features/us0702-riesgo-cita.md#incidente-el-frontend-salió-primero));
+staging no se probó. **Verificadas en production** el 2026-12-04 con la cuenta de prueba (riesgo medio y alto con un
+rebote real, ticks de `riesgo.evaluacion`, corrección de un cierre y ficha). **Cierre pendiente** de las pruebas de
+etapas de ausencia del 2026-12-07; DT-47 y DT-48 **cerradas** con el release y DT-64 **abierta**; DT-50 resuelta en código y en producción; ADR-17 sigue
+propuesto; [TRAZABILIDAD](TRAZABILIDAD.md) hasta la fila 173) · antes: 2026-12-02, en la noche (**Fase 6 (US-08 reducida) y US-07.02 (riesgo de la cita) 🔶 implementadas
 en la rama `feature/fase6-ficha-riesgo`, sin release**: features [us08-ficha-paciente](Features/us08-ficha-paciente.md) y
 [us0702-riesgo-cita](Features/us0702-riesgo-cita.md); corrida completa en verde (3016 unitarios, 400 de integración y 494
 e2e); frontend `b6bf759` y `97f3f97`; [DT-47](Deudas/DT-47.md), [DT-48](Deudas/DT-48.md) y [DT-50](Deudas/DT-50.md)
@@ -420,11 +429,11 @@ y un primer suscriptor (recordatorios): las alertas se enchufan como otro suscri
 
 > Guía de lectura de la fase (ADRs, deudas, FDs, commits): [`Fases/fase-5-us07-scoring.md`](Fases/fase-5-us07-scoring.md).
 
-**Estado (2026-12-02):** 🔶 **US-07.01 ✅ cerrada** · **US-07.02 · riesgo de la cita: 🔶 implementada en la rama
-`feature/fase6-ficha-riesgo`, sin release** ([feature](Features/us0702-riesgo-cita.md), [plan](US/07.02-riesgo-cita.md)),
-entrega 2, después de la [Fase 6](#fase-6--us-08-monitoreo-y-seguimiento-del-paciente); falta el PR, la verificación
-manual, el release y aceptar [ADR-17](Decisions/ADR-17.md) (*antes, en la mañana del 2026-12-02: desbloqueada y 🔶 en
-diseño*) · **US-07.04 · calificación del paciente ⬜**, espera los
+**Estado (2026-12-07):** 🔶 **US-07.01 ✅ cerrada** · **US-07.02 · riesgo de la cita: ✅ en producción desde el
+2026-12-04** ([feature](Features/us0702-riesgo-cita.md), [plan](US/07.02-riesgo-cita.md)), prendida y verificada en
+production; cierre pendiente de las pruebas de etapas del 2026-12-07 y de aceptar [ADR-17](Decisions/ADR-17.md)
+(*antes (2026-12-02 → 2026-12-04): 🔶 implementada en la rama `feature/fase6-ficha-riesgo`, sin release; faltaban el PR,
+la verificación manual y el release. Antes, en la mañana del 2026-12-02: desbloqueada y 🔶 en diseño*) · **US-07.04 · calificación del paciente ⬜**, espera los
 términos v2.0 y solo valdrá para quien los acepte él mismo · **US-07.03 · acciones 🚧**, fuera de alcance. Por qué: el
 riesgo de la cita usa solo señales de la cita, que los términos 1.0 ya informan, y no califica a la persona
 ([enmienda de ADR-14](Decisions/ADR-14.md#enmienda-2026-12-02-riesgo-de-la-cita-sin-calificar-al-paciente), E3; no es una
@@ -524,7 +533,10 @@ Queda abierto, sin bloquear el cierre:
   US-07.02, hoy 🚧 bloqueada), [DT-49](Deudas/DT-49.md) (escáneres y primera apertura) y
   [DT-50](Deudas/DT-50.md) (`cita` lee el esquema de otros módulos).
 
-### US-07.02 — Riesgo de la cita (🔶 implementada en `feature/fase6-ficha-riesgo`, sin release · 2026-12-02 · [plan](US/07.02-riesgo-cita.md) · [feature](Features/us0702-riesgo-cita.md))
+### US-07.02 — Riesgo de la cita (✅ en producción desde el 2026-12-04 · verificada en production · cierre pendiente de las pruebas de etapas · [plan](US/07.02-riesgo-cita.md) · [feature](Features/us0702-riesgo-cita.md))
+
+*Antes (2026-12-02 → 2026-12-04), en el título: "🔶 implementada en `feature/fase6-ficha-riesgo`, sin release ·
+2026-12-02".*
 
 *Antes (2026-12-02, en la mañana), en el título: "🔶 en diseño desde el 2026-12-02 · desbloqueada".*
 
@@ -544,8 +556,19 @@ contrato en [`US/07.02-riesgo-cita.md`](US/07.02-riesgo-cita.md).
    El ADR sigue **propuesto** ([Q20](PREGUNTAS-ABIERTAS.md#q20--aceptar-adr-17)).
 6. ✅ Frontend (`97f3f97`): pestaña **"Riesgo de ausencia"**, card del dashboard y marca para medio y alto. **"Citas en riesgo", nunca
    "pacientes con riesgo".**
-7. ⬜ PR a `develop`, [verificación manual](Features/us0702-riesgo-cita.md#verificación-manual-pendiente) en staging y
-   production, y release (backend antes que frontend).
+7. ✅ PR a `develop` ([#27](https://github.com/Citia-solutions/citia-backend/pull/27), `1e2b982`, 2026-12-02) y release
+   a `main` ([#28](https://github.com/Citia-solutions/citia-backend/pull/28), `dddaba1`, 2026-12-04 18:21:44 UTC): el
+   contenedor arrancó a las 18:23:15 UTC, aplicó `1750000024000`, registró `GET /api/riesgo/citas` y activó
+   `PlanificadorRiesgo`; `RIESGO_CITA_ACTIVO` sin definir (prendida). ⚠️ **El frontend (citia-frontend#25) salió
+   primero**, a las 18:17:59 UTC: ~5 min de 404 en la pestaña y el card
+   ([incidente](Features/us0702-riesgo-cita.md#incidente-el-frontend-salió-primero)). *(Antes: ⬜ PR, verificación
+   manual y release, backend antes que frontend.)*
+8. ✅ [Verificación manual](Features/us0702-riesgo-cita.md#verificación-manual) en local (2026-12-02) y en production
+   (2026-12-04, cuenta de prueba): un `medio` por `sin_confirmar` y un `alto` (4 puntos) por `reagendada_por_paciente` +
+   `recordatorio_no_entregado` tras un rebote real de Resend; ticks de las 15:30:30 y 16:00:30 con sus fotos. **Staging
+   no se probó.**
+9. ⬜ [Pruebas de etapas de ausencia en production](Features/us0702-riesgo-cita.md#pruebas-de-etapas-de-ausencia-en-production-2026-12-07)
+   (2026-12-07): con sus resultados se cierra la US.
 
 ### US-07.04 — Calificación del paciente (⬜ espera los términos v2.0 · sin plan)
 
@@ -613,10 +636,14 @@ el detalle de pacientes con calificación no existen en US-08 reducida.)*
 > Guía de lectura de la fase (ADRs, deudas, FDs, commits): [`Fases/fase-6-us08-ficha.md`](Fases/fase-6-us08-ficha.md).
 > *Antes (hasta el 2026-12-02): `Fases/fases-6-us09-sin-diseno.md`.*
 
-**Estado (2026-12-02):** 🔶 **implementada en la rama `feature/fase6-ficha-riesgo`, sin release**: **US-08 reducida**
-—ficha del paciente **sin notas y sin lista de pacientes**—, feature [us08-ficha-paciente](Features/us08-ficha-paciente.md),
-plan [`US/08-ficha-paciente.md`](US/08-ficha-paciente.md); falta el PR a `develop`, la verificación manual y el release.
-Es la **entrega 1** de la rama, antes que US-07.02. *Antes (2026-12-02, en la mañana): 🔶 en diseño, decisiones del
+**Estado (2026-12-07):** ✅ **en producción desde el 2026-12-04** (backend
+[PR #28](https://github.com/Citia-solutions/citia-backend/pull/28), `dddaba1`; frontend citia-frontend#25, `d1188d4`),
+verificada en production el 2026-12-04; **cierre pendiente** de las pruebas de etapas del 2026-12-07 (con US-07.02); DT-47 y DT-48,
+**cerradas** con el release. **US-08 reducida** —ficha del paciente **sin notas y sin lista de pacientes**—,
+feature [us08-ficha-paciente](Features/us08-ficha-paciente.md), plan [`US/08-ficha-paciente.md`](US/08-ficha-paciente.md).
+Fue la **entrega 1** de la rama, antes que US-07.02. *Antes (2026-12-02 → 2026-12-04): 🔶 implementada en la rama
+`feature/fase6-ficha-riesgo`, sin release; faltaban el PR a `develop`, la verificación manual y el release.* *Antes
+(2026-12-02, en la mañana): 🔶 en diseño, decisiones del
 usuario P6 a P10.* *Antes: 🔶 solo `POST /pacientes` y, desde la
 Fase 2 (en producción), `PATCH /pacientes/:id` (teléfono y correo).*
 
@@ -630,8 +657,14 @@ Fase 2 (en producción), `PATCH /pacientes/:id` (teléfono y correo).*
 4. ✅ **Bitácora en orden** ([DT-47](Deudas/DT-47.md)): `clock_timestamp()` (migración `1750000023000`).
 5. ✅ `GET /api/citas/:id/historial` con un DTO sin `tenantId` ni `actorId`.
 6. ✅ Frontend (`b6bf759`): *Ver paciente*, la ficha, *Corregir* y la lista de citas sin cerrar.
-7. ⬜ PR a `develop`, [verificación manual](Features/us08-ficha-paciente.md#verificación-manual-pendiente) en staging y
-   production, y release (backend antes que frontend). DT-47 y DT-48 se cierran con el release.
+7. ✅ PR a `develop` ([#27](https://github.com/Citia-solutions/citia-backend/pull/27), `1e2b982`, 2026-12-02) y release
+   a `main` ([#28](https://github.com/Citia-solutions/citia-backend/pull/28), `dddaba1`, 2026-12-04), con la migración
+   `1750000023000` aplicada al arrancar. ⚠️ El frontend salió primero: ~5 min con `GET /api/pacientes/:id` en 404 y
+   `GET /api/citas/sin-cerrar` en 400 ([incidente](Features/us0702-riesgo-cita.md#incidente-el-frontend-salió-primero)).
+   [Verificación manual](Features/us08-ficha-paciente.md#verificación-manual) en local (2026-12-02) y en production
+   (2026-12-04): corrección de un cierre con su plazo de 7 días y la ficha; **staging no se probó**. DT-47 y DT-48,
+   **cerradas** con el release. *(Antes: ⬜ PR, verificación manual y release, backend antes
+   que frontend.)*
 
 Aislamiento **por clínica**, como hoy ([DT-64](Deudas/DT-64.md)). [DT-15](Deudas/DT-15.md) sigue abierta.
 
@@ -850,8 +883,8 @@ no ve si el paciente aceptó). Los pacientes que ya existían no se rellenan: se
 | 2 | US-03 Recordatorios | US-02, ADR-12 (outbox + planificador), subdominio verificado en Resend | ✅ **cerrada en producción (2026-10-07)** · release 2026-10-06 · **en el MVP** · [pendientes posteriores](#pendientes-posteriores-al-cierre) |
 | 3 | US-04 Respuesta paciente (+ US-02.07) | US-03 ✅, ADR-10 ✅ (aceptado 2026-10-14) | ✅ **en producción (2026-10-17)** · cierre pendiente de las pruebas manuales · fuera del MVP · [us04](Features/us04-respuesta-paciente.md) · [checklist](Fases/fase-3-us04-respuesta-paciente.md#checklist-de-salida-a-producción) |
 | 4 | US-05 Alertas | US-02/03/04 | ⬜ (el outbox ya existe) |
-| 5 | US-07 Scoring (US-07.01 · 07.02 · 07.03 · 07.04) | US-02/04, proceso de cierre (ADR-12), asistencia registrada (DT-30) · **US-07.01 adelanta a la Fase 4 sin depender de ella** | 🔶 **(2026-12-02)** US-07.01 ✅ cerrada · **US-07.02 riesgo de la cita 🔶 implementada en la rama, sin release** ([feature](Features/us0702-riesgo-cita.md)), entrega 2, después de US-08 (*antes ese día: 🔶 en diseño*) · US-07.04 calificación ⬜ espera los términos v2.0 · US-07.03 🚧 · *antes (2026-11-14 → 2026-12-02):* 🔶 **US-07.01 ✅ cerrada** (pruebas manuales completas el 2026-11-01, cierre documentado el 2026-11-14) · en producción (2026-10-20), job G1 prendido (2026-10-27) · [plan](US/07.01-registro-hechos.md) · [us0701](Features/us0701-registro-hechos.md) · US-07.02 y US-07.03 🚧 **bloqueadas, plan incluido** (2026-10-30), hasta la revisión de un abogado; fuera del MVP desde el 2026-09-30; decisiones de producto de US-07.02 aprobadas (2026-10-30) y vigentes · nada más que construir mientras dure el bloqueo · *antes (2026-10-30 → 2026-11-14): US-07.01 con pruebas manuales en curso; siguiente paso: cerrar US-07.01 · antes: ⏸ v2; siguiente paso: el plan de US-07.02* |
-| 6 | US-08 Ficha del paciente (reducida) | US-02, US-07.01 · *antes: US-02/07* | 🔶 **implementada en la rama `feature/fase6-ficha-riesgo`, sin release (2026-12-02)** · entrega 1 · [feature](Features/us08-ficha-paciente.md) · [plan](US/08-ficha-paciente.md) · sin notas ni lista · *antes: 🔶 en diseño (2026-12-02); 🔶 solo alta y `PATCH` de contacto* |
+| 5 | US-07 Scoring (US-07.01 · 07.02 · 07.03 · 07.04) | US-02/04, proceso de cierre (ADR-12), asistencia registrada (DT-30) · **US-07.01 adelanta a la Fase 4 sin depender de ella** | 🔶 **(2026-12-07)** US-07.01 ✅ cerrada · **US-07.02 riesgo de la cita ✅ en producción (2026-12-04)** · verificada en production · cierre pendiente de las pruebas de etapas ([feature](Features/us0702-riesgo-cita.md)) · *antes (2026-12-02): 🔶 implementada en la rama, sin release; antes ese día: 🔶 en diseño* · US-07.04 calificación ⬜ espera los términos v2.0 · US-07.03 🚧 · *antes (2026-11-14 → 2026-12-02):* 🔶 **US-07.01 ✅ cerrada** (pruebas manuales completas el 2026-11-01, cierre documentado el 2026-11-14) · en producción (2026-10-20), job G1 prendido (2026-10-27) · [plan](US/07.01-registro-hechos.md) · [us0701](Features/us0701-registro-hechos.md) · US-07.02 y US-07.03 🚧 **bloqueadas, plan incluido** (2026-10-30), hasta la revisión de un abogado; fuera del MVP desde el 2026-09-30; decisiones de producto de US-07.02 aprobadas (2026-10-30) y vigentes · nada más que construir mientras dure el bloqueo · *antes (2026-10-30 → 2026-11-14): US-07.01 con pruebas manuales en curso; siguiente paso: cerrar US-07.01 · antes: ⏸ v2; siguiente paso: el plan de US-07.02* |
+| 6 | US-08 Ficha del paciente (reducida) | US-02, US-07.01 · *antes: US-02/07* | ✅ **en producción (2026-12-04)** · verificada en production · cierre pendiente de las pruebas de etapas · [feature](Features/us08-ficha-paciente.md) · [plan](US/08-ficha-paciente.md) · sin notas ni lista · *antes: 🔶 implementada en la rama `feature/fase6-ficha-riesgo`, sin release (2026-12-02); 🔶 en diseño (2026-12-02); 🔶 solo alta y `PATCH` de contacto* |
 | 7 | US-10 Perfil/soporte | — | ✅ **en producción (2026-11-01)** · cierre pendiente de las pruebas manuales · Q18 y Q19 respondidas (2026-11-14) · `SOPORTE_CORREO_DESTINO` en production desde el 2026-11-17 · *antes: cierre pendiente de Q18/Q19, sin `SOPORTE_CORREO_DESTINO`* · [us10](Features/us10-perfil-cuenta.md) · [ADR-15](Decisions/ADR-15.md) aceptado · [plan](US/10-perfil-cuenta.md) · *antes: 🔶 implementada, en `develop` con el release a `main` abierto (2026-11-01); 🔶 en diseño (2026-10-31); ⬜* |
 | — | US-09 | — | ⬜ pendiente |
 | — | US-11 Términos del paciente (transversal: Cumplimiento) | US-02, US-04 (`/cita`) | ✅ **en producción (2026-11-16)** · verificada en production (2026-11-20) · [ADR-16](Decisions/ADR-16.md) aceptado · [plan](US/11-terminos-paciente.md) · [us11](Features/us11-terminos-paciente.md) · *antes: 🔶 implementada en la rama, sin release (2026-11-14)* |
