@@ -6,12 +6,14 @@
 persona** (decisiones del usuario P1 a P5, P6 y P11). La calificación del paciente es US-07.04 (espera los términos
 v2.0) y las acciones, US-07.03 (🚧, fuera de alcance) · es la **entrega 2** de la rama `feature/fase6-ficha-riesgo`,
 después de [US-08](us08-ficha-paciente.md), que corrigió el orden de la bitácora (DT-47)
-**Estado:** ✅ **en producción desde el 2026-12-04** (backend citia-backend#28, `dddaba1`, mergeado a las 18:21:44 UTC;
+**Estado:** ✅ **cerrada (2026-12-12)**, por decisión del usuario: las
+[pruebas de etapas de ausencia](#pruebas-de-etapas-de-ausencia-en-production-2026-12-07) cubrieron las seis reglas y
+[ADR-17](../Decisions/ADR-17.md) quedó aceptado ese día · **en producción desde el 2026-12-04** (backend citia-backend#28, `dddaba1`, mergeado a las 18:21:44 UTC;
 frontend citia-frontend#25, `d1188d4`, a las 18:17:59 UTC: **el frontend salió primero**, al revés del orden previsto,
 [incidente](#incidente-el-frontend-salió-primero)) · **prendida** (`RIESGO_CITA_ACTIVO` sin definir en Railway: default
 `true`, P11) · **verificada en production** el 2026-12-04 con la cuenta de prueba
-([abajo](#verificación-en-production-2026-12-04)); **staging no se probó** · cierre pendiente de las
-[pruebas de etapas de ausencia](#pruebas-de-etapas-de-ausencia-en-production-2026-12-07) · *antes (2026-12-02 →
+([abajo](#verificación-en-production-2026-12-04)); **staging no se probó** · *antes (2026-12-04 → 2026-12-12): «cierre
+pendiente de las pruebas de etapas de ausencia»* · *antes (2026-12-02 →
 2026-12-04): «🔶 implementada en `feature/fase6-ficha-riesgo`, sin release»; en `develop` (staging) desde el 2026-12-02
 a las 23:31 de Chile (PR #27)*
 **Pruebas (2026-12-02, corrida completa de la rama en `aea5103`, con US-08):** **3016** unitarios (158 suites),
@@ -24,8 +26,8 @@ ADR-17 como test), `aea5103` (Definición de Terminado) · `1e2b982` (merge a `d
 documentación en `citia-frontend/context/Features/riesgo-cita.md`
 **ADRs:** [14](../Decisions/ADR-14.md) (pesos y umbrales de §5.b sin cambios; la enmienda fija las dos capas, el cálculo
 al leer más la foto, los límites de tiempo, las Estrategias y el Observador, el módulo `riesgo` y el interruptor) ·
-[17](../Decisions/ADR-17.md) (**propuesto**, implementado: `src/lectores-sql.spec.ts`; falta que el usuario lo acepte,
-[Q20](../PREGUNTAS-ABIERTAS.md#q20--aceptar-adr-17)) · usa [12](../Decisions/ADR-12.md) §5–§6 (planificador y barrido
+[17](../Decisions/ADR-17.md) (**aceptado** el 2026-12-12, [Q20](../PREGUNTAS-ABIERTAS.md#q20--aceptar-adr-17);
+implementado: `src/lectores-sql.spec.ts` · *antes: «propuesto, implementado; falta que el usuario lo acepte»*) · usa [12](../Decisions/ADR-12.md) §5–§6 (planificador y barrido
 global) · replica [02](../Decisions/ADR-02.md)
 
 > El porqué está en la enmienda de ADR-14 y en ADR-17; el contrato completo (decisiones R1 a R9, SQL, DTO, casos
@@ -384,7 +386,7 @@ de Gmail del usuario, salvo el de Héctor (`bounced@resend.dev`). Horas de Chile
 | **Gabriela Pino** | mar 8, 18:00 | canceló desde el recordatorio de 24 h, con motivo (*"Me surgió un viaje"*) | *Cancelada*, con tiempo |
 | **Héctor Lagos** | mar 8, 19:00; correo `bounced@resend.dev`, suprimido desde la prueba del 2026-12-04 | reagendada 2 veces con *"¿Quién lo pidió?" = El paciente* (19:00 → 21:00 → 19:00) | el recordatorio de 24 h (lun 7, 19:00) quedó **omitido**: *"No se escribe a este correo porque antes rebotó o el paciente lo marcó como spam"*; el voucher muestra *"Hubo un problema con el correo del paciente"* y *Revisar correo*. **Alto**, calculado a las 19:02: *"La hora se cambió 2 o más veces a pedido del paciente · El recordatorio no llegó"*, sugerencia *"Considera llamar o hacer sobrecupo"*. Los recordatorios de 1 h y 30 min también quedaron **omitidos**, así que G1 **no la cerró** (ningún recordatorio entregado: condición 2 de G1) y quedó `pendiente` en la card; el 2026-12-11 se marcó *No asistió* → *Sin respuesta* |
 | **Isabel Fuentes** | mar 8, 20:00 | nada: el enlace queda sin abrir a propósito | *en orden* el día 7. El tick del **mar 8 a las 08:00** registró **1 cambio de nivel**: justo 12 h después de la entrega de su recordatorio de 24 h (lun 7, 20:00), cuando suma `enlace_sin_abrir` → **medio**. A las 17:00 sumó `sin_confirmar` (2 puntos, sigue medio): ese día no hubo más cambios. Evidencia **indirecta**: el log no nombra la cita, pero es la única con un recordatorio entregado a esa hora. G1 la cerró como **Sin respuesta** el mié 9 a las 00:40 (`cerradas: 1`) |
-| **Javier Molina** · **Olga Campos** | 22-dic, 10:00 · 28-dic, 10:00 | reservadas con más de 14 días de anticipación | fuera de la ventana de 7 días de la pestaña: todavía no aparecen. Lo esperado (sin comprobar): **medio** por `reserva_lejana` cuando entren en la ventana |
+| **Javier Molina** · **Olga Campos** | 22-dic, 10:00 · 28-dic, 10:00 | reservadas con más de 14 días de anticipación | fuera de la ventana de 7 días de la pestaña. El **2026-12-12** se consultó `GET /api/riesgo/citas` con el rango del 21 al 29-dic (el endpoint acepta cualquier rango futuro de hasta 8 días): las dos, **medio**, motivo `reserva_lejana`, sugerencia `pedir_confirmacion` |
 | **Karen**, **Pablo**, **Luis**, **Rosa**, **Sergio**, **Marta**, **Tamara** | 9-dic 10:00 y 11:00 · 10-dic 11:00 y 12:00 · 11-dic 10:00 y 12:00 · 12-dic 10:00 | aceptadas en la bandeja, sin más | *Sin señales* · *En orden*. Al 2026-12-11, G1 cerró como *Sin respuesta* las ya pasadas (Karen, Pablo, Luis, Rosa; también Elena, del mié 9); Sergio y Marta (hoy) y Tamara siguen `pendiente` |
 | **Nicolás Silva** | — | solicitud rechazada en la bandeja | *Rechazada* |
 | **Ulises Castro** | — | solicitud sin responder | sigue en *Recibidas* |
@@ -400,7 +402,7 @@ de Gmail del usuario, salvo el de Héctor (`bounced@resend.dev`). Horas de Chile
 | `reagendada_por_paciente` | Héctor (2 cambios) · Elena (1, no suma) | ✅ |
 | `recordatorio_no_entregado` | Héctor (omitido por `correo_suprimido`) | ✅ alto junto con la anterior (4 puntos) |
 | `enlace_sin_abrir` | Isabel | ✅ medio el mar 8 a las 08:00 (por el log del tick, indirecto) |
-| `reserva_lejana` | Javier, Olga | pendiente: cuando entren en la ventana de 7 días |
+| `reserva_lejana` | Javier, Olga | ✅ medio (2026-12-12, por la API con un rango futuro) |
 
 En la misma corrida también se probaron la corrección de un cierre y la ficha de [US-08](us08-ficha-paciente.md)
 (Carla), cancelar tarde (Diego) y a tiempo (Gabriela), pedir otra hora (Elena) y la bandeja (aceptar, rechazar y dejar
@@ -411,7 +413,8 @@ sin responder).
 - ~~El **job G1** de las 00:40 sobre la cita de Ana~~ ✅ 2026-12-08 00:42: *Sin respuesta* (ver la tabla).
 - ~~El **medio** de Isabel y el cierre de Héctor, Felipe e Isabel~~ ✅ revisado el 2026-12-11 con los logs de Railway
   y la agenda (ver la tabla).
-- `reserva_lejana`: Javier entra en la ventana de 7 días el **2026-12-15** y Olga el **2026-12-21**.
+- ~~`reserva_lejana` de Javier y Olga~~ ✅ 2026-12-12: medio, por la API (ver la tabla). **Todas las reglas quedaron
+  probadas.**
 
 ### Observaciones (a evaluar, sin deuda abierta)
 
@@ -436,8 +439,8 @@ sin responder).
 |---|---|
 | ~~PR a `develop` y release~~ | ✅ PR #27 a `develop` (2026-12-02) y release PR #28 a `main` (2026-12-04) ([arriba](#release-2026-12-04)) · *antes: «la rama no tiene PR al 2026-12-02»* |
 | Verificación manual | ✅ en local (2026-12-02) y en production (2026-12-04) ([arriba](#verificación-manual)); **staging, no** |
-| Pruebas de etapas de ausencia | 🔶 corridas en production el 2026-12-07 ([arriba](#pruebas-de-etapas-de-ausencia-en-production-2026-12-07)); G1 sobre Ana, el medio de Isabel y los cierres, revisados el 2026-12-08 y el 2026-12-11. Falta solo `reserva_lejana` (Javier desde el 2026-12-15, Olga desde el 2026-12-21) |
-| [Q20](../PREGUNTAS-ABIERTAS.md#q20--aceptar-adr-17) | ADR-17 sigue **propuesto**: está implementado y su test en verde, falta que el usuario lo acepte |
+| Pruebas de etapas de ausencia | ✅ corridas en production el 2026-12-07 ([arriba](#pruebas-de-etapas-de-ausencia-en-production-2026-12-07)); G1 sobre Ana, el medio de Isabel y los cierres, revisados el 2026-12-08 y el 2026-12-11. `reserva_lejana` (Javier y Olga), el 2026-12-12. ✅ **Todas las reglas probadas** |
+| ~~[Q20](../PREGUNTAS-ABIERTAS.md#q20--aceptar-adr-17)~~ | ✅ respondida el 2026-12-12: ADR-17 **aceptado**; con eso el usuario **cerró la US** · *antes: «ADR-17 sigue propuesto: está implementado y su test en verde, falta que el usuario lo acepte»* |
 | [Q22](../PREGUNTAS-ABIERTAS.md#q22--textos-de-motivos-y-sugerencias-del-riesgo) | textos de motivos y sugerencias (los del plan, provisionales) |
 | [Q23](../PREGUNTAS-ABIERTAS.md#q23--marca-de-riesgo-en-la-agenda-y-en-el-historial) | marca también en `/agenda` y en el historial de la ficha |
 | Calibración | el primer mes, con las fotos (ADR-14 §5.f), desde el release del 2026-12-04: si `medio` sale en casi todas, se cambia un parámetro y su `version`, sin migración |
@@ -448,9 +451,10 @@ sin responder).
 
 ## Deudas técnicas asociadas
 
-**Resuelve en código:** [DT-50](../Deudas/DT-50.md) (ADR-17 con `src/lectores-sql.spec.ts` en verde; cierre definitivo
+**Cierra:** [DT-50](../Deudas/DT-50.md) (ADR-17 con `src/lectores-sql.spec.ts` en verde; cierre definitivo
 con el release y la aceptación del ADR). *(2026-12-07: resuelta en código y en producción desde el 2026-12-04; el
 cierre definitivo espera que el usuario acepte ADR-17, [Q20](../PREGUNTAS-ABIERTAS.md#q20--aceptar-adr-17).)*
+*(2026-12-12: ✅ **cerrada**: ADR-17 aceptado. Antes, el rótulo decía «Resuelve en código».)*
 
 **Contrae / amplía (con el release):** [DT-64](../Deudas/DT-64.md) (aislamiento por clínica; la ruta filtra por
 profesional del token). *(2026-12-07: **abierta**, contraída con el release del 2026-12-04.)*

@@ -3,11 +3,12 @@
 > **Fase:** [Fase 5 — US-07](../Fases/fase-5-us07-scoring.md) (nace con US-07.02 · riesgo de la cita; es transversal) · **Feature:** [us0702](../Features/us0702-riesgo-cita.md) (y [us08](../Features/us08-ficha-paciente.md), por el quinto lector) · **Plan:** [US-07.02](../US/07.02-riesgo-cita.md) · **Relacionado:** [ADR-02](ADR-02.md), [ADR-12](ADR-12.md) §6, [ADR-13](ADR-13.md) §1, [ADR-14](ADR-14.md) (decisión 7 y [enmienda E8](ADR-14.md#e8-módulo-riesgo-enmienda-la-decisión-12)), [DT-31](../Deudas/DT-31.md), [DT-50](../Deudas/DT-50.md)
 
 **Fecha:** 2026-12-02
-**Estado:** **Propuesto** (2026-12-02, `architecture-agent`) · **implementado** (2026-12-02, `05669ac`:
-`src/lectores-sql.spec.ts` en verde) y **en producción desde el 2026-12-04** (release citia-backend#28, `dddaba1`;
-*antes: «en la rama `feature/fase6-ficha-riesgo`, sin release»*) · **sigue propuesto hasta que el usuario
-lo acepte** ([Q20](../PREGUNTAS-ABIERTAS.md#q20--aceptar-adr-17)); implementarlo no lo acepta. Lo revisa el usuario
-junto con el plan de US-07.02, que lo implementa ([notas de implementación](#notas-de-implementación-2026-12-02)). Elige la salida (2) que [DT-50](../Deudas/DT-50.md) dejaba abierta ("aceptar el patrón como regla del
+**Estado:** ✅ **Aceptado (2026-12-12)** por el usuario ([Q20](../PREGUNTAS-ABIERTAS.md#q20--aceptar-adr-17)),
+el día en que cerró US-07.02 y US-08 · **implementado** (2026-12-02, `05669ac`: `src/lectores-sql.spec.ts` en verde) y
+**en producción desde el 2026-12-04** (release citia-backend#28, `dddaba1`; *antes: «en la rama
+`feature/fase6-ficha-riesgo`, sin release»*) · *antes (2026-12-02 → 2026-12-12): **propuesto** (2026-12-02,
+`architecture-agent`), «sigue propuesto hasta que el usuario lo acepte; implementarlo no lo acepta»* · Lo revisó el
+usuario junto con el plan de US-07.02, que lo implementa ([notas de implementación](#notas-de-implementación-2026-12-02)). Elige la salida (2) que [DT-50](../Deudas/DT-50.md) dejaba abierta ("aceptar el patrón como regla del
 proyecto, con un test que vigile qué columnas ajenas lee cada módulo; escrita en un ADR").
 **Relación:** **formaliza** el patrón de [ADR-13 §1](ADR-13.md) (`LectorCitas`) y el del job G1 de US-07.01 ·
 **cierra** [DT-50](../Deudas/DT-50.md) cuando el test exista · **apoya** la regla estricta de
@@ -105,7 +106,8 @@ dueños es un paso más al crear una tabla.
 Implementado en la rama `feature/fase6-ficha-riesgo` (`05669ac`; el lector de `riesgo` en `9daab20` y el de la ficha en
 `a2bc366`), **sin release** *(2026-12-07: en producción desde el 2026-12-04, con el release citia-backend#28,
 `dddaba1`)*. El ADR **sigue propuesto**: el usuario no lo ha aceptado
-([Q20](../PREGUNTAS-ABIERTAS.md#q20--aceptar-adr-17)). Nada de lo de abajo cambia la decisión.
+([Q20](../PREGUNTAS-ABIERTAS.md#q20--aceptar-adr-17)). *(2026-12-12: **aceptado** por el usuario.)* Nada de lo de
+abajo cambia la decisión.
 
 **El inventario, como quedó en `src/lectores-sql.spec.ts`:**
 
@@ -142,5 +144,5 @@ nombraba al job G1.
 
 - **Cierra** [DT-50](../Deudas/DT-50.md) cuando `src/lectores-sql.spec.ts` esté en la suite y en verde (entrega de
   US-07.02). *(2026-12-02: en la suite y en verde en la rama; DT-50 queda resuelta en código y se cierra con el
-  release.)*
+  release.)* *(2026-12-12: ✅ DT-50 **cerrada**: el test está en producción desde el 2026-12-04 y el ADR, aceptado.)*
 - **Toca** [DT-31](../Deudas/DT-31.md) (imports entre módulos): no la cambia.

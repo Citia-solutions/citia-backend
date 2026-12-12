@@ -42,6 +42,9 @@ reformuladas **en el lenguaje de quien puede responderlas**, con el entregable q
 > `feature/fase6-ficha-riesgo`, deja **cinco preguntas para el usuario, Q20 a Q24**
 > ([sección propia](#fase-6-y-us-0702--decisiones-pendientes-tras-implementar-2026-12-02)). Ninguna bloquea el PR: el
 > código tiene un valor provisional para cada una. Q20 (aceptar ADR-17) conviene responderla antes del release.
+>
+> **2026-12-12:** **Q20 respondida: A**, ADR-17 aceptado; con eso el usuario cierra US-07.02 y US-08 (la
+> [Fase 6](Fases/fase-6-us08-ficha.md)) y [DT-50](Deudas/DT-50.md) queda cerrada. Q21 a Q24 siguen abiertas.
 
 **Equipo:** 1 I+D · 2 desarrolladores · el arquitecto decide el diseño y los requisitos de seguridad.
 
@@ -75,7 +78,7 @@ se compromete, y los desarrolladores eligen el mecanismo que cumpla ese requisit
 | 17 | Manejo de datos de salud y retención | **arquitecto** | DT-26 |
 | 18 | Nombre legible del plan `free` | **usuario** (producto) | ✅ **respondida (2026-11-14): A**, *Plan piloto* |
 | 19 | Casilla de soporte y su proveedor | **usuario** | ✅ **respondida (2026-11-14): A** · hecha el 2026-11-17 · *antes: que los mensajes a soporte salgan en production* |
-| 20 | ¿Se acepta ADR-17 (lectores SQL de solo lectura)? | **usuario** (el arquitecto propone) | nada en el código (ya está implementado); el estado del ADR y el cierre de DT-50 |
+| 20 | ¿Se acepta ADR-17 (lectores SQL de solo lectura)? | **usuario** (el arquitecto propone) | ✅ **respondida (2026-12-12): A** — ADR-17 aceptado y DT-50 cerrada · *antes: el estado del ADR y el cierre de DT-50 (nada en el código, ya implementado)* |
 | 21 | ¿El contacto se edita también desde la ficha? | **usuario** (producto) | nada; hoy se edita desde el voucher |
 | 22 | Textos de motivos y sugerencias del riesgo | **usuario** (copy) | nada; el frontend usa los del plan |
 | 23 | ¿La marca de riesgo va también en `/agenda` y en el historial? | **usuario** (producto) | nada; hoy va en *Citas de hoy* y en el voucher |
@@ -93,7 +96,7 @@ tienen fase son de producto o de modelo de negocio.
 | [Fase 1 — US-02](Fases/fase-1-us02-gestion-citas.md) | Q4 ✅ · Q11 ✅ C (en la Fase 1; en la Fase 3 pasó a B) · Q8 (la ruta pública ya usa el slug; falta el login) · Q9 (disponibilidad) · Q16 · Q17 |
 | [Fase 2 — US-03](Fases/fase-2-us03-recordatorios.md) | Q1 ✅ A · Q6 ✅ (mecanismo) · Q12, Q13, Q14, Q15 (2026-10-04) |
 | [Fase 3 — US-04](Fases/fase-3-us04-respuesta-paciente.md) | Q11 ✅ **B** (2026-10-14), con la seguridad del enlace (S1–S3 y límite de tasa) · Q6 pregunta 1 ✅ (regla G1) · en producción desde el 2026-10-17 |
-| [Fase 5 — US-07](Fases/fase-5-us07-scoring.md) | Q6 ✅ (pregunta 2 del job de cierre, respondida el 2026-10-30; la 1 la resolvió G1) · Q20 (ADR-17), Q22 y Q23 (US-07.02, 2026-12-02) |
+| [Fase 5 — US-07](Fases/fase-5-us07-scoring.md) | Q6 ✅ (pregunta 2 del job de cierre, respondida el 2026-10-30; la 1 la resolvió G1) · Q20 ✅ (ADR-17, aceptado el 2026-12-12), Q22 y Q23 (US-07.02, 2026-12-02) |
 | [Fase 6 — US-08](Fases/fase-6-us08-ficha.md) | Q6 pregunta 2 ✅ (la lista de citas sin cerrar se construye aquí) · Q21 y Q24 (2026-12-02) |
 | [Fase 7 — US-10](Fases/fase-7-us10-perfil.md) | Q18 y Q19 (2026-10-31) · Q7 (la revocación al cambiar la contraseña, fijada en el diseño) · Q2 (por eso la suscripción es de lectura) |
 | sin fase | Q2 (prepago) · Q3 (agenda de la organización) · Q10 (validación, [etapa 1 del producto](Descripcion/fase-1-validacion.md)) |
@@ -599,6 +602,10 @@ decisión.
 
 **Entregable:** A, B (con el cambio) o C. Con A, el ADR pasa a *Aceptado* y [DT-50](Deudas/DT-50.md) se cierra con el
 release.
+
+> ✅ **Respondida el 2026-12-12: A**, aceptarlo como está, con sus notas de implementación. La decidió el usuario al
+> cerrar US-07.02 y US-08; no hay cambio en el código. [ADR-17](Decisions/ADR-17.md) pasa a *Aceptado* y
+> [DT-50](Deudas/DT-50.md) se cierra (el release ya había salido el 2026-12-04).
 
 ### Q21 — Editar el contacto desde la ficha
 
