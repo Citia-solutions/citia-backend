@@ -2,10 +2,14 @@
 
 > **Fase:** [Fase 6 — US-08](../Fases/fase-6-us08-ficha.md) · **Feature:** [us08-ficha-paciente](../Features/us08-ficha-paciente.md) · **Plan:** este documento · **Relacionado:** [ADR-14](../Decisions/ADR-14.md) ([enmienda E9 y E10](../Decisions/ADR-14.md#e9-corrección-de-un-cierre-y-citas-sin-cerrar-pasan-a-us-08-y-se-cierran-las-a-precisar-p10-decisión-9), decisión 9), [ADR-04](../Decisions/ADR-04.md) §2, [ADR-09](../Decisions/ADR-09.md) §3 y §6, [ADR-02](../Decisions/ADR-02.md), [ADR-07](../Decisions/ADR-07.md), [ADR-12](../Decisions/ADR-12.md) §4, [DT-15](../Deudas/DT-15.md), [DT-30](../Deudas/DT-30.md), [DT-46](../Deudas/DT-46.md), [DT-47](../Deudas/DT-47.md), [DT-48](../Deudas/DT-48.md), [DT-64](../Deudas/DT-64.md), [Q6](../PREGUNTAS-ABIERTAS.md#q6--planificador-para-el-proceso-de-cierre-dev-a--prioridad-1), [plan US-07.02](07.02-riesgo-cita.md) (entrega 2)
 
-> **Estado (2026-12-02):** 🔶 **implementada en `feature/fase6-ficha-riesgo`, sin release** (`a2bc366`, `6efc28d`,
-> `cba39c0`; frontend `b6bf759`). Definición de Terminado ✅ con la corrida completa de la rama (3016 unitarios, 400 de
-> integración y 494 e2e en verde, lint y build limpios); falta la [verificación manual](#verificación-manual-mínima) en
-> staging y production. Lo construido y las desviaciones, en la [feature](../Features/us08-ficha-paciente.md#desviaciones-del-contrato).
+> **Estado (2026-12-07):** ✅ **en producción desde el 2026-12-04** (`a2bc366`, `6efc28d`, `cba39c0`; merge `1e2b982`,
+> PR #27; release `dddaba1`, PR #28; frontend `b6bf759`, release citia-frontend#25). El frontend salió ~5 minutos antes
+> que el backend ([incidente](../Features/us0702-riesgo-cita.md#incidente-el-frontend-salió-primero)). Definición de
+> Terminado ✅ con la corrida completa de la rama (3016 unitarios, 400 de integración y 494 e2e en verde, lint y build
+> limpios); [verificación manual](#verificación-manual-mínima) ✅ en local (2026-12-02) y en production (2026-12-04),
+> **no en staging**. Cierre pendiente de las pruebas de etapas del 2026-12-07. Lo construido, la verificación y las
+> desviaciones, en la [feature](../Features/us08-ficha-paciente.md#desviaciones-del-contrato).
+> *Antes (2026-12-02 → 2026-12-04): 🔶 implementada en `feature/fase6-ficha-riesgo`, sin release.*
 > *Antes (2026-12-02, en la mañana): 🔶 en diseño.* Las decisiones de producto P6 a P10 son del usuario (2026-12-02) y no se
 > reabren; el contrato técnico lo fija este plan. Rama: `feature/fase6-ficha-riesgo` (sale de `develop`; el PR va
 > hacia `develop`). Es la **entrega 1**: va antes que el riesgo de la cita ([US-07.02](07.02-riesgo-cita.md), entrega 2),
@@ -333,7 +337,7 @@ Brief; las decisiones de pantalla son del frontend. Se despliega **después** de
 | 1 | `database-agent` | migración `1750000023000` + ORM de `ocurrido_en`; `primerCierre`; `buscarSinCerrar`; puerto y adaptador `LectorHistorialPaciente`; sus specs | 0 (y la aprobación del usuario) | ✅ 2026-12-02 (`a2bc366`) |
 | 2 | `api-agent` | dominio de la corrección (`corregirCierre`, `accionesPermitidas`, error nuevo); `CitasService` (corrección, detalle, historial, sin cerrar); `FichaPacienteService` y su controller; DTO; `CitaModule`; `CLAUDE.md` de `cita` y `paciente` | 1 | ✅ 2026-12-02 (`6efc28d`) |
 | 3 | `testing-agent` | la [Definición de Terminado](#definición-de-terminado) | 1–2 | ✅ 2026-12-02 (`cba39c0`) |
-| 4 | `architecture-agent` | cierre de docs: feature nueva, DT-47 y DT-48 cerradas, ROADMAP, Fases, TRAZABILIDAD | 3 y el release | 🔶 2026-12-02: feature, TRAZABILIDAD (filas 161–170), ROADMAP y Fases; DT-47 y DT-48 **resueltas en código**, se cierran con el release |
+| 4 | `architecture-agent` | cierre de docs: feature nueva, DT-47 y DT-48 cerradas, ROADMAP, Fases, TRAZABILIDAD | 3 y el release | 🔶 2026-12-02: feature, TRAZABILIDAD (filas 161–170), ROADMAP y Fases; DT-47 y DT-48 **resueltas en código**, se cierran con el release · 2026-12-07: release del 2026-12-04 y verificación en production en la feature, ROADMAP, Fases y TRAZABILIDAD (filas 171–173); DT-47 y DT-48 **cerradas** y DT-64 abierta |
 | F | frontend | la sección [Frontend](#frontend-citia-frontend-en-vue) | 0 (en paralelo a 1–2) | ✅ 2026-12-02 (citia-frontend `b6bf759`; solo `npm run build` y el navegador con respuestas simuladas) |
 
 > **E2e solo con autorización del usuario.** El usuario autorizó correrlas **al final** de esta entrega (2026-12-02);
@@ -403,7 +407,9 @@ Rutas relativas a `src/` salvo las de `test/`.
 
 ### Verificación manual mínima
 
-> **Pendiente** (ninguna hecha al 2026-12-02).
+> **2026-12-07:** ✅ hecha en local (2026-12-02) y en production (2026-12-04), con la cuenta de prueba; **staging no se
+> probó** antes del release. Las dos consultas de production no constan. Detalle en la
+> [feature](../Features/us08-ficha-paciente.md#verificación-manual). *(Antes: «Pendiente (ninguna hecha al 2026-12-02)».)*
 
 *En staging:*
 
