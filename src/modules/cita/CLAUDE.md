@@ -294,7 +294,7 @@ Migraciones `1750000015000` a `1750000018000`, aditivas y con `down`. Plan:
 ## Quién lee mis tablas (ADR-17, regla 6)
 
 Otros módulos leen tablas de `cita` con su propio SQL, **solo lectura**, sin importar `CitaModule`. Están en el
-inventario de `src/lectores-sql.spec.ts` ([ADR-17](../../../context/Decisions/ADR-17.md), propuesto). Cambiar una
+inventario de `src/lectores-sql.spec.ts` ([ADR-17](../../../context/Decisions/ADR-17.md), aceptado el 2026-12-12). Cambiar una
 columna o un valor de abajo obliga a revisar ese lector y su prueba de integración.
 
 | Lector | Módulo | Tablas de `cita` y lo que usa |

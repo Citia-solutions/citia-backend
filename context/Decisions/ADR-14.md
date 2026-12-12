@@ -4,12 +4,13 @@
 
 **Fecha:** 2026-10-19 · decisiones de producto de US-07.02 aprobadas el 2026-10-30 · US-07.02 y US-07.03
 bloqueadas el 2026-10-30 · **enmienda del 2026-12-02** (riesgo de la cita sin calificar al paciente)
-**Estado (2026-12-07):** **Aceptado en lo que toca a US-07.01 (2026-10-19) y, desde el 2026-12-02, en lo que toca a
+**Estado (2026-12-12):** **Aceptado en lo que toca a US-07.01 (2026-10-19) y, desde el 2026-12-02, en lo que toca a
 US-07.02 · riesgo de la cita** (desbloqueada: [enmienda](#enmienda-2026-12-02-riesgo-de-la-cita-sin-calificar-al-paciente),
 plan [US-07.02](../US/07.02-riesgo-cita.md)) y a la **corrección de un cierre** (decisión 9, que pasa a
 US-08, plan [US-08](../US/08-ficha-paciente.md)); las dos, **en producción desde el 2026-12-04** (release
 citia-backend#28, `dddaba1`; *antes: «en diseño» (2026-12-02) y en la rama `feature/fase6-ficha-riesgo`, sin release
-(2026-12-02 → 2026-12-04)*) · **US-07.04 · calificación del paciente** (la etiqueta, el % y los
+(2026-12-02 → 2026-12-04)*); **US-07.02 y US-08 ✅ cerradas el 2026-12-12**, con las pruebas de etapas de ausencia
+completas y [ADR-17](ADR-17.md) aceptado (*antes, en este estado: «(2026-12-07)», sin cierre*) · **US-07.04 · calificación del paciente** (la etiqueta, el % y los
 conteos de la decisión 3) **espera los términos v2.0** y solo valdrá para quien los acepte él mismo · **US-07.03 ·
 acciones** sigue 🚧 y fuera de alcance · decisiones del usuario (arquitecto y dueño del producto) del 2026-12-02,
 P1 a P11 · la revisión legal ya no es la condición del riesgo de la cita (no perfila a la persona), y sigue siéndolo
@@ -1006,14 +1007,15 @@ de Terminado. La de US-07.01 está en [`US/07.01-registro-hechos.md`](../US/07.0
 | **US-07.02** | 7 | `testing-agent` | 🚧 los ejemplos y las situaciones típicas de este ADR como tests de tabla; el test de arquitectura de la decisión 7 |
 | **US-07.03** · acciones | 8 | `api-agent` | 🚧 las acciones: insistir (recordatorio extra por las políticas de ADR-13), la marca de `alto` para el profesional y, si el recordatorio no se pudo entregar, la acción directa al profesional (decisión 5.b) |
 | ~~candidata, sin US ni número~~ | — | ~~lo decide el usuario~~ | ~~**lista de "citas pasadas sin cerrar"**~~ → **en US-08** desde el 2026-12-02 (abajo). *Antes: candidata (pregunta 2 de Q6, 2026-10-30; punto 3 de DT-30); no perfila a nadie y podría adelantarse a US-07.02* |
-| **Enmienda (2026-12-02)** | — | `architecture-agent` | ✅ [enmienda](#enmienda-2026-12-02-riesgo-de-la-cita-sin-calificar-al-paciente), [ADR-17](ADR-17.md) (propuesto), [DT-64](../Deudas/DT-64.md), planes [US-08](../US/08-ficha-paciente.md) y [US-07.02](../US/07.02-riesgo-cita.md) |
-| **US-08** · ficha del paciente (entrega 1) | E1 | `database-agent` → `api-agent` → `testing-agent` | ⬜ DT-47 (`clock_timestamp()`), corrección de un cierre (DT-48), citas sin cerrar, DTO del historial, ficha del paciente. Contrato y orden en el [plan US-08](../US/08-ficha-paciente.md) |
-| **US-07.02** · riesgo de la cita (entrega 2) | E2 | `database-agent` → `backend-agent` → `api-agent` → `testing-agent` | ⬜ módulo `riesgo`, `evaluaciones_riesgo`, tarea de fotos, `GET /api/riesgo/citas`, `RIESGO_CITA_ACTIVO`, test de ADR-17. Contrato y orden en el [plan US-07.02](../US/07.02-riesgo-cita.md). *Sustituye a los pasos 4 a 7 de arriba, que eran de la US-07.02 anterior (calificación y riesgo)* |
+| **Enmienda (2026-12-02)** | — | `architecture-agent` | ✅ [enmienda](#enmienda-2026-12-02-riesgo-de-la-cita-sin-calificar-al-paciente), [ADR-17](ADR-17.md) (propuesto; **aceptado el 2026-12-12**), [DT-64](../Deudas/DT-64.md), planes [US-08](../US/08-ficha-paciente.md) y [US-07.02](../US/07.02-riesgo-cita.md) |
+| **US-08** · ficha del paciente (entrega 1) | E1 | `database-agent` → `api-agent` → `testing-agent` | ✅ **cerrada (2026-12-12)**: en producción desde el 2026-12-04 (`dddaba1`) y verificada ahí ([feature us08](../Features/us08-ficha-paciente.md)) · DT-47 (`clock_timestamp()`), corrección de un cierre (DT-48), citas sin cerrar, DTO del historial, ficha del paciente. Contrato y orden en el [plan US-08](../US/08-ficha-paciente.md) · *antes: ⬜* |
+| **US-07.02** · riesgo de la cita (entrega 2) | E2 | `database-agent` → `backend-agent` → `api-agent` → `testing-agent` | ✅ **cerrada (2026-12-12)**: en producción desde el 2026-12-04 (`dddaba1`), verificada ahí y con las pruebas de etapas de ausencia completas ([feature us0702](../Features/us0702-riesgo-cita.md)); ADR-17 aceptado · *antes: ⬜* · módulo `riesgo`, `evaluaciones_riesgo`, tarea de fotos, `GET /api/riesgo/citas`, `RIESGO_CITA_ACTIVO`, test de ADR-17. Contrato y orden en el [plan US-07.02](../US/07.02-riesgo-cita.md). *Sustituye a los pasos 4 a 7 de arriba, que eran de la US-07.02 anterior (calificación y riesgo)* |
 | **US-07.04** · calificación del paciente | — | usuario | ⬜ términos v2.0 y revisión legal; luego su plan |
 | calibración (sin US propia) | — | usuario | calibración con los datos del primer mes (las fotos de `evaluaciones_riesgo`) |
 
 > **Enmienda (2026-12-02).** El bloqueo de abajo queda **solo para US-07.03** (paso 8) y para la calificación, que
 > pasa a US-07.04. Los pasos 4 a 7 se reemplazan por E1 y E2 (arriba). El siguiente paso es **implementar US-08**.
+> *(2026-12-12: E1 y E2 ✅ cerradas; en producción desde el 2026-12-04.)*
 
 > **Bloqueo (2026-10-30).** Los pasos 4 a 8 (US-07.02 y US-07.03) quedan 🚧 bloqueados, **plan incluido**, hasta
 > que un abogado revise el [Contexto legal](#contexto-legal-a-validar-por-un-abogado) o el usuario decida otra
@@ -1063,7 +1065,8 @@ construye en US-08** (2026-12-02; *antes: "en US-07.02 (🚧 bloqueada desde el 
 [DT-49](../Deudas/DT-49.md) — la primera apertura la puede disparar un escáner que ejecuta la página (prevista 4);
 desde el 2026-12-02 se **acepta el error, sin umbral** (E4) ·
 [DT-50](../Deudas/DT-50.md) — `cita` lee con SQL el esquema de `recordatorios` y `solicitudes_cita` (nueva,
-riesgo 9 del plan de US-07.01); su salida (2) queda escrita en [ADR-17](ADR-17.md) y se cierra con US-07.02.
+riesgo 9 del plan de US-07.01); su salida (2) queda escrita en [ADR-17](ADR-17.md) y se cierra con US-07.02
+(✅ **cerrada el 2026-12-12**, con el test en producción y ADR-17 aceptado).
 
 **Prevista con la enmienda (2026-12-02):** [DT-64](../Deudas/DT-64.md) — el aislamiento es solo por clínica (una
 cuenta = una clínica con un usuario); el plan clínica y el plan profesional obligan a revisar quién ve a qué paciente.

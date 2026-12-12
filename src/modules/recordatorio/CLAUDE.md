@@ -163,7 +163,7 @@ no toca la fila, corta el lote, alerta e `informarFallo` · `posible_duplicado`
 ## Quién lee mis tablas (ADR-17, regla 6)
 
 Otros módulos leen `recordatorios` con su propio SQL, **solo lectura**, sin importar `RecordatorioModule`. Están en el
-inventario de `src/lectores-sql.spec.ts` ([ADR-17](../../../context/Decisions/ADR-17.md), propuesto). Cambiar una
+inventario de `src/lectores-sql.spec.ts` ([ADR-17](../../../context/Decisions/ADR-17.md), aceptado el 2026-12-12). Cambiar una
 columna, un estado, un motivo o el significado de `inicio_cita` obliga a revisar el lector y su prueba de integración.
 
 | Lector | Módulo | Qué usa de `recordatorios` |

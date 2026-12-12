@@ -5,11 +5,13 @@
 **Historia:** US-08 (RF-01), **reducida** por decisión del usuario (P6 a P10, 2026-12-02): ficha sin notas y sin lista
 de pacientes · es la **entrega 1** de la rama `feature/fase6-ficha-riesgo`; la entrega 2 es
 [US-07.02 · riesgo de la cita](us0702-riesgo-cita.md)
-**Estado:** ✅ **en producción desde el 2026-12-04** (backend citia-backend#28, `dddaba1`, mergeado a las 18:21:44 UTC;
+**Estado:** ✅ **cerrada (2026-12-12)**, junto con US-07.02, por decisión del usuario, tras las
+[pruebas de etapas](us0702-riesgo-cita.md#pruebas-de-etapas-de-ausencia-en-production-2026-12-07) (que probaron también
+la corrección de un cierre y la ficha) y la aceptación de [ADR-17](../Decisions/ADR-17.md) · **en producción desde el 2026-12-04** (backend citia-backend#28, `dddaba1`, mergeado a las 18:21:44 UTC;
 frontend citia-frontend#25, `d1188d4`, a las 18:17:59 UTC: **el frontend salió primero**, al revés del orden previsto,
 [incidente](us0702-riesgo-cita.md#incidente-el-frontend-salió-primero)) · **verificada en production** el 2026-12-04 con
-la cuenta de prueba ([abajo](#verificación-en-production-2026-12-04)); **staging no se probó** · cierre pendiente, junto
-con US-07.02, de las [pruebas de etapas del 2026-12-07](us0702-riesgo-cita.md#pruebas-de-etapas-de-ausencia-en-production-2026-12-07) · *antes (2026-12-02 → 2026-12-04): «🔶 implementada en `feature/fase6-ficha-riesgo`,
+la cuenta de prueba ([abajo](#verificación-en-production-2026-12-04)); **staging no se probó** · *antes (2026-12-04 →
+2026-12-12): «cierre pendiente, junto con US-07.02, de las pruebas de etapas del 2026-12-07»* · *antes (2026-12-02 → 2026-12-04): «🔶 implementada en `feature/fase6-ficha-riesgo`,
 sin release»; en `develop` (staging) desde el 2026-12-02 a las 23:31 de Chile (PR #27)*
 **Pruebas (2026-12-02, corrida completa de la rama en `aea5103`, con US-07.02):** **3016** unitarios (158 suites),
 **400** de integración (22 suites) y **494** e2e (22 suites) en verde contra Postgres local, con `npm run lint` y
@@ -21,7 +23,7 @@ sin release»; en `develop` (staging) desde el 2026-12-02 a las 23:31 de Chile (
 `citia-frontend/context/Features/ficha-paciente.md`
 **ADRs:** [14](../Decisions/ADR-14.md) (enmienda E9: la corrección y la lista; E10: la ficha no es la calificación; E11:
 aislamiento) · [04](../Decisions/ADR-04.md) §2 (la única salida de un terminal) · [17](../Decisions/ADR-17.md)
-(propuesto: el lector de la ficha queda en el inventario) · replica [02](../Decisions/ADR-02.md) y
+(aceptado el 2026-12-12; *antes: propuesto*: el lector de la ficha queda en el inventario) · replica [02](../Decisions/ADR-02.md) y
 [07](../Decisions/ADR-07.md)
 
 > El porqué está en la enmienda de ADR-14; el contrato completo (decisiones P y F, SQL, DTO, orden por agente y
@@ -293,6 +295,7 @@ resumen:
 |---|---|
 | ~~PR a `develop` y release~~ | ✅ PR #27 a `develop` (2026-12-02) y release PR #28 a `main` (2026-12-04) ([arriba](#release-2026-12-04)) · *antes: «la rama no tiene PR al 2026-12-02»* |
 | Verificación manual | ✅ en local (2026-12-02) y en production (2026-12-04) ([arriba](#verificación-manual)); **staging, no** |
+| ~~Pruebas de etapas~~ | ✅ 2026-12-07 → 2026-12-12, con US-07.02 ([us0702](us0702-riesgo-cita.md#pruebas-de-etapas-de-ausencia-en-production-2026-12-07)); con eso y ADR-17 aceptado, el usuario **cerró la US el 2026-12-12** |
 | ~~Cerrar DT-47 y DT-48 en su índice~~ | ✅ **cerradas** con el release del 2026-12-04, en sus fichas y en el [índice](../Deudas/README.md) (2026-12-07) · *antes: «quedan resueltas en código; se cierran con el release»* |
 | [Q21](../PREGUNTAS-ABIERTAS.md#q21--editar-el-contacto-desde-la-ficha) | el contacto se edita desde el voucher, no desde la ficha (decisión del frontend; el usuario la revisa) |
 | [Q24](../PREGUNTAS-ABIERTAS.md#q24--índice-de-citas-por-paciente) | índice de `citas` por paciente ([DT-66](../Deudas/DT-66.md)) |
