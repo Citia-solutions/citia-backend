@@ -37,6 +37,8 @@ import { CitaRepository } from '../modules/cita/domain/cita.repository';
 import { CambioCitaOrmEntity } from '../modules/cita/infrastructure/persistence/cambio-cita.orm-entity';
 import { CitaOrmEntity } from '../modules/cita/infrastructure/persistence/cita.orm-entity';
 import { EnlaceCitaOrmEntity } from '../modules/cita/infrastructure/persistence/enlace-cita.orm-entity';
+import { HorarioAtencionFechaOrmEntity } from '../modules/horario/infrastructure/persistence/horario-atencion-fecha.orm-entity';
+import { HorarioAtencionOrmEntity } from '../modules/horario/infrastructure/persistence/horario-atencion.orm-entity';
 import { PacientesService } from '../modules/paciente/application/pacientes.service';
 import { CATALOGO_TERMINOS_PACIENTE } from '../modules/paciente/domain/terminos-paciente';
 import { AceptacionTerminosOrmEntity } from '../modules/paciente/infrastructure/persistence/aceptacion-terminos.orm-entity';
@@ -214,6 +216,9 @@ async function limpiarDatosDemo(
     await m.query('DELETE FROM "mensajes_soporte" WHERE "tenant_id" = $1', [
       tenantId,
     ]);
+    // horarios_atencion* → usuarios/tenants (ADR-18, FK RESTRICT).
+    await m.delete(HorarioAtencionFechaOrmEntity, { tenantId });
+    await m.delete(HorarioAtencionOrmEntity, { tenantId });
     await m.delete(UsuarioOrmEntity, { tenantId });
     await m.delete(TenantOrmEntity, { id: tenantId });
   });

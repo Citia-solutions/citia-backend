@@ -240,11 +240,14 @@ describe('SqlLectorSenales contra PostgreSQL (integration)', () => {
     );
   });
 
-  it('el esquema es el de las migraciones, hasta la de US-07.02', async () => {
-    const [ultima] = await base.query<{ name: string }[]>(
-      'SELECT name FROM migrations ORDER BY timestamp DESC LIMIT 1',
+  it('el esquema es el de las migraciones, con la de US-07.02', async () => {
+    // Aplicada, no 'la última': otras migraciones vienen después.
+    const aplicadas = await base.query<{ name: string }[]>(
+      'SELECT name FROM migrations',
     );
-    expect(ultima.name).toBe('CreateEvaluacionesRiesgo1750000024000');
+    expect(aplicadas.map((m) => m.name)).toContain(
+      'CreateEvaluacionesRiesgo1750000024000',
+    );
   });
 
   describe('reservadaEn', () => {
