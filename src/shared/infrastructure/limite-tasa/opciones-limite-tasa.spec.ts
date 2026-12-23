@@ -168,6 +168,7 @@ describe('opciones-limite-tasa', () => {
         'login',
         'registro',
         'solicitudPublica',
+        'horarioPublico',
         'portalPorIp',
         'portalPorEnlace',
         'cambioContrasena',

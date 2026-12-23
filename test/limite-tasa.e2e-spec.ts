@@ -89,6 +89,7 @@ const vista = (estado: EstadoCita): VistaCitaPacienteDto =>
     accionesPermitidas: [],
     solicitudOtraHora: null,
     terminosPendientes: false,
+    horarioAtencion: null,
   });
 
 /** El portal del paciente sin base de datos: mismas respuestas que el real. */

@@ -5,6 +5,7 @@ import { TypeOrmModule } from '@nestjs/typeorm'; //Integra el orm para conexion 
 import { AuthModule } from './modules/auth/auth.module';
 import { CitaPlanificacionModule } from './modules/cita/cita-planificacion.module';
 import { CitaModule } from './modules/cita/cita.module';
+import { HorarioModule } from './modules/horario/horario.module';
 import { PacienteModule } from './modules/paciente/paciente.module';
 import { PortalPacienteModule } from './modules/portal-paciente/portal-paciente.module';
 import { RecordatorioPlanificacionModule } from './modules/recordatorio/recordatorio-planificacion.module';
@@ -60,6 +61,9 @@ import { PlanificacionModule } from './shared/planificacion.module';
     TenantModule, //Modulo de los tenant
     UsuariosModule, //Modulos de los usuarios
     PacienteModule, //Modulo de pacientes
+    //Horario de atencion (ADR-18): habitual por dia y semanas distintas. Lo
+    //importan cita, solicitud y portal-paciente; el no importa ninguno.
+    HorarioModule,
     CitaModule, //Modulo de citas (dashboard US-06)
     SolicitudModule, //Solicitudes de hora del paciente (via publica, US-02)
     //Portal del paciente (Fase 3, US-04): /api/publico/cita, sin JWT, por el

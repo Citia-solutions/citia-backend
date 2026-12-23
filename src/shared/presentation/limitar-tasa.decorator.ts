@@ -60,6 +60,11 @@ export const LIMITES_TASA = {
   registro: { limite: 5, ventanaMs: HORA_MS, clave: 'ip' },
   /** `POST /api/publico/:tenantSlug/solicitudes` (un cubo para todas las organizaciones). */
   solicitudPublica: { limite: 5, ventanaMs: HORA_MS, clave: 'ip' },
+  /**
+   * `GET /api/publico/:tenantSlug/horario` (ADR-18): lectura del formulario
+   * público, una vez al abrirlo y otra si la hora elegida dejó de ofrecerse.
+   */
+  horarioPublico: { limite: 60, ventanaMs: MINUTO_MS, clave: 'ip' },
   /** Todo `/api/publico/cita*` (GET y POST): ponerlo en la CLASE del controller. */
   portalPorIp: { limite: 30, ventanaMs: MINUTO_MS, clave: 'ip' },
   /** Los POST de `/api/publico/cita/*`: ponerlo en CADA método POST. */
