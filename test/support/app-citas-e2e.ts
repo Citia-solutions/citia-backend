@@ -11,6 +11,8 @@ import { CitaModule } from '../../src/modules/cita/cita.module';
 import { CambioCitaOrmEntity } from '../../src/modules/cita/infrastructure/persistence/cambio-cita.orm-entity';
 import { CitaOrmEntity } from '../../src/modules/cita/infrastructure/persistence/cita.orm-entity';
 import { EnlaceCitaOrmEntity } from '../../src/modules/cita/infrastructure/persistence/enlace-cita.orm-entity';
+import { HorarioAtencionFechaOrmEntity } from '../../src/modules/horario/infrastructure/persistence/horario-atencion-fecha.orm-entity';
+import { HorarioAtencionOrmEntity } from '../../src/modules/horario/infrastructure/persistence/horario-atencion.orm-entity';
 import { AceptacionTerminosOrmEntity } from '../../src/modules/paciente/infrastructure/persistence/aceptacion-terminos.orm-entity';
 import { PacienteOrmEntity } from '../../src/modules/paciente/infrastructure/persistence/paciente.orm-entity';
 import { PacienteModule } from '../../src/modules/paciente/paciente.module';
@@ -46,6 +48,9 @@ const configuracion: TypeOrmModuleOptions = {
     CitaOrmEntity,
     CambioCitaOrmEntity,
     EnlaceCitaOrmEntity,
+    // CitaModule importa HorarioModule (ADR-18).
+    HorarioAtencionOrmEntity,
+    HorarioAtencionFechaOrmEntity,
     EventoSalidaOrmEntity,
   ],
   synchronize: true, // SOLO aquí: BD efímera de test, nunca dev/prod

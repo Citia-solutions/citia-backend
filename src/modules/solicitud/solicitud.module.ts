@@ -8,6 +8,8 @@ import { RegistroSuscriptores } from '../../shared/infrastructure/salida/registr
 import { SharedModule } from '../../shared/shared.module';
 import { CitasService } from '../cita/application/citas.service';
 import { CitaModule } from '../cita/cita.module';
+import { ConsultaHorarioService } from '../horario/application/consulta-horario.service';
+import { HorarioModule } from '../horario/horario.module';
 import { PacientesService } from '../paciente/application/pacientes.service';
 import { PacienteRepository } from '../paciente/domain/paciente.repository';
 import { PacienteModule } from '../paciente/paciente.module';
@@ -37,6 +39,8 @@ import { SolicitudesController } from './presentation/solicitudes.controller';
     // (`PacienteRepository`, solo lectura). Bandeja (US-11): registra la
     // aceptación de los términos del formulario (`PacientesService`).
     PacienteModule,
+    // Formulario público: la hora elegida tiene que ofrecerse (ADR-18).
+    HorarioModule,
     // Transacción (aceptar/rechazar con FOR UPDATE), hechos de dominio y el
     // registro de suscriptores del outbox.
     SharedModule,
@@ -44,13 +48,14 @@ import { SolicitudesController } from './presentation/solicitudes.controller';
   controllers: [SolicitudesPublicasController, SolicitudesController],
   providers: [
     {
-      // Ruta ANÓNIMA: solo repositorio de solicitudes y tenants. A propósito
-      // NO recibe CitasService ni TransactionRunner.
+      // Ruta ANÓNIMA: solo repositorio de solicitudes, tenants y la lectura del
+      // horario. A propósito NO recibe CitasService ni TransactionRunner.
       provide: SolicitudesService,
       useFactory: (
         sr: SolicitudCitaRepository,
         tr: ITenantRepository,
         config: ConfigService,
+        horario: ConsultaHorarioService,
       ) =>
         new SolicitudesService(
           sr,
@@ -58,8 +63,14 @@ import { SolicitudesController } from './presentation/solicitudes.controller';
           // Ventana de la regla "una solicitud abierta a la vez". Selección por
           // configuración, mismo patrón que APP_TZ (ADR-07).
           config.get<number>('SOLICITUD_VENTANA_HORAS', 72),
+          horario,
         ),
-      inject: [SolicitudCitaRepository, ITenantRepository, ConfigService],
+      inject: [
+        SolicitudCitaRepository,
+        ITenantRepository,
+        ConfigService,
+        ConsultaHorarioService,
+      ],
     },
     {
       // Ruta AUTENTICADA (bandeja del profesional).

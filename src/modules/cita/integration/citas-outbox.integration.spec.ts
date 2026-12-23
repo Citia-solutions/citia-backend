@@ -16,6 +16,8 @@ import { DespachadorEventosSalida } from '../../../shared/infrastructure/salida/
 import { EventoSalidaOrmEntity } from '../../../shared/infrastructure/salida/evento-salida.orm-entity';
 import { RegistroSuscriptores } from '../../../shared/infrastructure/salida/registro-suscriptores';
 import { AuthenticatedUser } from '../../auth/jwt-payload.interface';
+import { HorarioAtencionFechaOrmEntity } from '../../horario/infrastructure/persistence/horario-atencion-fecha.orm-entity';
+import { HorarioAtencionOrmEntity } from '../../horario/infrastructure/persistence/horario-atencion.orm-entity';
 import { AceptacionTerminosOrmEntity } from '../../paciente/infrastructure/persistence/aceptacion-terminos.orm-entity';
 import { PacienteOrmEntity } from '../../paciente/infrastructure/persistence/paciente.orm-entity';
 import { TenantOrmEntity } from '../../tenant/infrastructure/persistence/tenant.orm-entity';
@@ -57,6 +59,9 @@ const configuracionTypeOrm: TypeOrmModuleOptions = {
     CambioCitaOrmEntity,
     // CitaModule registra `enlaces_cita` (Fase 3).
     EnlaceCitaOrmEntity,
+    // CitaModule importa HorarioModule (ADR-18).
+    HorarioAtencionOrmEntity,
+    HorarioAtencionFechaOrmEntity,
     EventoSalidaOrmEntity,
   ],
 };

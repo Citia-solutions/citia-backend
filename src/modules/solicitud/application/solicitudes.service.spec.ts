@@ -4,6 +4,7 @@ import {
   SolicitudCita,
 } from '../domain/solicitud-cita.entity';
 import { CrearSolicitudDto } from '../presentation/dto/crear-solicitud.dto';
+import { HoraNoOfrecidaError } from './hora-no-ofrecida.error';
 import { SolicitudesService } from './solicitudes.service';
 
 describe('SolicitudesService', () => {
@@ -22,6 +23,8 @@ describe('SolicitudesService', () => {
     findById: jest.Mock;
     findBySlug: jest.Mock;
   };
+
+  let mockHorario: { ofrece: jest.Mock };
 
   const SLUG = 'clinica-demo';
   const TENANT = { id: 'tenant-1', nombre: 'Clínica Demo', slug: SLUG };
@@ -56,10 +59,13 @@ describe('SolicitudesService', () => {
       findBySlug: jest.fn().mockResolvedValue(TENANT),
     };
 
+    mockHorario = { ofrece: jest.fn().mockResolvedValue(true) };
+
     service = new SolicitudesService(
       mockSolicitudRepository,
       mockTenantRepository,
       VENTANA_HORAS,
+      mockHorario,
     );
   });
 
@@ -209,5 +215,66 @@ describe('SolicitudesService', () => {
         expect(primeraGuardada().rut).toBe('123456785');
       },
     );
+  });
+
+  describe('recibir con fecha y hora (ADR-18)', () => {
+    const conHora: CrearSolicitudDto = {
+      ...dto,
+      fecha: '2026-09-17',
+      hora: '10:00',
+    };
+
+    it('debería guardar la preferencia armada desde lo validado, no el texto que llegó', async () => {
+      // Act — el texto dice otra cosa
+      await service.recibir(SLUG, {
+        ...conHora,
+        preferenciaHoraria: 'domingo, 20 de septiembre a las 23:00',
+      });
+
+      // Assert
+      expect(mockHorario.ofrece).toHaveBeenCalledWith(
+        SLUG,
+        '2026-09-17',
+        '10:00',
+      );
+      expect(primeraGuardada().preferenciaHoraria).toBe(
+        'jueves, 17 de septiembre a las 10:00',
+      );
+    });
+
+    it('debería rechazar una hora que no se ofrece ANTES de buscar la organización y la solicitud abierta', async () => {
+      // Arrange
+      mockHorario.ofrece.mockResolvedValue(false);
+
+      // Act & Assert
+      await expect(service.recibir(SLUG, conHora)).rejects.toBeInstanceOf(
+        HoraNoOfrecidaError,
+      );
+      expect(mockTenantRepository.findBySlug).not.toHaveBeenCalled();
+      expect(
+        mockSolicitudRepository.buscarAbiertaPorRut,
+      ).not.toHaveBeenCalled();
+      expect(mockSolicitudRepository.guardar).not.toHaveBeenCalled();
+    });
+
+    it('debería revisar primero el RUT', async () => {
+      // Act & Assert
+      await expect(
+        service.recibir(SLUG, { ...conHora, rut: '12.345.678-9' }),
+      ).rejects.toBeInstanceOf(RutInvalidoError);
+      expect(mockHorario.ofrece).not.toHaveBeenCalled();
+    });
+
+    it('sin fecha ni hora (frontend anterior): el texto de siempre y sin mirar el horario', async () => {
+      // Act
+      await service.recibir(SLUG, {
+        ...dto,
+        preferenciaHoraria: '  mañanas  ',
+      });
+
+      // Assert
+      expect(primeraGuardada().preferenciaHoraria).toBe('mañanas');
+      expect(mockHorario.ofrece).not.toHaveBeenCalled();
+    });
   });
 });

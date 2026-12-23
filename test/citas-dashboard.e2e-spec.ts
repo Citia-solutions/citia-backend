@@ -11,6 +11,8 @@ import { CambioCitaOrmEntity } from '../src/modules/cita/infrastructure/persiste
 import { CitaOrmEntity } from '../src/modules/cita/infrastructure/persistence/cita.orm-entity';
 import { EnlaceCitaOrmEntity } from '../src/modules/cita/infrastructure/persistence/enlace-cita.orm-entity';
 import { PacienteModule } from '../src/modules/paciente/paciente.module';
+import { HorarioAtencionFechaOrmEntity } from '../src/modules/horario/infrastructure/persistence/horario-atencion-fecha.orm-entity';
+import { HorarioAtencionOrmEntity } from '../src/modules/horario/infrastructure/persistence/horario-atencion.orm-entity';
 import { AceptacionTerminosOrmEntity } from '../src/modules/paciente/infrastructure/persistence/aceptacion-terminos.orm-entity';
 import { PacienteOrmEntity } from '../src/modules/paciente/infrastructure/persistence/paciente.orm-entity';
 import { TenantOrmEntity } from '../src/modules/tenant/infrastructure/persistence/tenant.orm-entity';
@@ -45,6 +47,9 @@ const typeOrmCitasTestConfig: TypeOrmModuleOptions = {
     // CitaModule registra `enlaces_cita` (Fase 3): sin esta entidad su
     // repositorio no tiene metadatos y el módulo no arranca.
     EnlaceCitaOrmEntity,
+    // CitaModule importa HorarioModule (ADR-18).
+    HorarioAtencionOrmEntity,
+    HorarioAtencionFechaOrmEntity,
     // POST /citas publica CitaCreada en el outbox, en la misma transacción
     // (ADR-12 §2): sin esta entidad, crear una cita falla.
     EventoSalidaOrmEntity,

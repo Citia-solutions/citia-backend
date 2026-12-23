@@ -12,6 +12,8 @@ import { CambioCitaOrmEntity } from '../src/modules/cita/infrastructure/persiste
 import { CitaOrmEntity } from '../src/modules/cita/infrastructure/persistence/cita.orm-entity';
 import { EnlaceCitaOrmEntity } from '../src/modules/cita/infrastructure/persistence/enlace-cita.orm-entity';
 import { PacienteModule } from '../src/modules/paciente/paciente.module';
+import { HorarioAtencionFechaOrmEntity } from '../src/modules/horario/infrastructure/persistence/horario-atencion-fecha.orm-entity';
+import { HorarioAtencionOrmEntity } from '../src/modules/horario/infrastructure/persistence/horario-atencion.orm-entity';
 import { AceptacionTerminosOrmEntity } from '../src/modules/paciente/infrastructure/persistence/aceptacion-terminos.orm-entity';
 import { MENSAJE_VERSION_TERMINOS_NO_VIGENTE } from '../src/modules/paciente/presentation/dto/version-terminos.decorator';
 import { PacienteOrmEntity } from '../src/modules/paciente/infrastructure/persistence/paciente.orm-entity';
@@ -42,6 +44,9 @@ const typeOrmPacientesTestConfig: TypeOrmModuleOptions = {
     // CitaModule registra `enlaces_cita` (Fase 3): sin esta entidad su
     // repositorio no tiene metadatos y el módulo no arranca.
     EnlaceCitaOrmEntity,
+    // CitaModule importa HorarioModule (ADR-18).
+    HorarioAtencionOrmEntity,
+    HorarioAtencionFechaOrmEntity,
     EventoSalidaOrmEntity,
   ],
   synchronize: true, // SOLO aquí: BD efímera de test, nunca dev/prod

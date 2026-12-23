@@ -6,6 +6,8 @@ import { SharedModule } from '../../shared/shared.module';
 import { CitasService } from '../cita/application/citas.service';
 import { EnlacesCitaService } from '../cita/application/enlaces-cita.service';
 import { CitaModule } from '../cita/cita.module';
+import { ConsultaHorarioService } from '../horario/application/consulta-horario.service';
+import { HorarioModule } from '../horario/horario.module';
 import { PacientesService } from '../paciente/application/pacientes.service';
 import { PacienteModule } from '../paciente/paciente.module';
 import { SolicitudesOtraHoraService } from '../solicitud/application/solicitudes-otra-hora.service';
@@ -20,8 +22,8 @@ import { PortalPacienteController } from './presentation/portal-paciente.control
  * `CLAUDE.md` de esta carpeta.
  *
  * Módulo de COMPOSICIÓN: depende de `cita` (resolver el enlace y las acciones
- * del paciente), de `solicitud` (pedir otra hora) y de `paciente` (la
- * aceptación de los términos, US-11), y lee los nombres del profesional y de
+ * del paciente), de `solicitud` (pedir otra hora), de `paciente` (la
+ * aceptación de los términos, US-11) y de `horario` (ADR-18), y lee los nombres del profesional y de
  * la organización con su propio lector SQL. Nadie importa este módulo (solo
  * `AppModule`), y ni `cita`, ni `solicitud`, ni `paciente` saben que existe.
  */
@@ -37,6 +39,8 @@ import { PortalPacienteController } from './presentation/portal-paciente.control
     // PacientesService (US-11): `terminosPendientes` y aceptar los términos.
     // `paciente` no importa ninguno de los módulos de arriba: sin ciclo.
     PacienteModule,
+    // ConsultaHorarioService (ADR-18): `horarioAtencion` de la vista.
+    HorarioModule,
   ],
   controllers: [PortalPacienteController],
   providers: [
@@ -56,6 +60,7 @@ import { PortalPacienteController } from './presentation/portal-paciente.control
         nombres: LectorNombresCita,
         pacientes: PacientesService,
         config: ConfigService,
+        horario: ConsultaHorarioService,
       ) =>
         new PortalPacienteService(
           transacciones,
@@ -65,6 +70,7 @@ import { PortalPacienteController } from './presentation/portal-paciente.control
           nombres,
           pacientes,
           config.get<string>('APP_TZ', 'America/Santiago'),
+          horario,
         ),
       inject: [
         TransactionRunner,
@@ -74,6 +80,7 @@ import { PortalPacienteController } from './presentation/portal-paciente.control
         LectorNombresCita,
         PacientesService,
         ConfigService,
+        ConsultaHorarioService,
       ],
     },
   ],

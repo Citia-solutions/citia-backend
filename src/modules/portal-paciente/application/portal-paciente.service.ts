@@ -7,6 +7,7 @@ import { EnlaceCitaNoValidoError } from '../../cita/application/enlace-cita-no-v
 import { EnlacesCitaService } from '../../cita/application/enlaces-cita.service';
 import { Cita } from '../../cita/domain/cita.entity';
 import { EnlaceCita } from '../../cita/domain/enlace-cita.entity';
+import { ConsultaHorarioService } from '../../horario/application/consulta-horario.service';
 import { PacientesService } from '../../paciente/application/pacientes.service';
 import { CanalAceptacion } from '../../paciente/domain/aceptacion-terminos.entity';
 import {
@@ -75,6 +76,8 @@ export class PortalPacienteService {
     private readonly pacientes: PacientesService,
     // `APP_TZ`: la página muestra la hora en la zona de la clínica.
     private readonly zonaHoraria: string,
+    // ADR-18: `horarioAtencion` de la vista.
+    private readonly horario: Pick<ConsultaHorarioService, 'habitual'>,
     private readonly reloj: () => Date = () => new Date(),
   ) {}
 
@@ -274,6 +277,12 @@ export class PortalPacienteService {
       tx,
     );
 
+    const semana = await this.horario.habitual(
+      cita.tenantId,
+      cita.usuarioId,
+      tx,
+    );
+
     return new VistaCitaPacienteDto({
       inicio: cita.inicio.toISOString(),
       zonaHoraria: this.zonaHoraria,
@@ -293,6 +302,11 @@ export class PortalPacienteService {
           }
         : null,
       terminosPendientes: !titularAcepto,
+      horarioAtencion:
+        semana?.map((tramos, i) => ({
+          dia: i + 1,
+          tramos: tramos.map(({ desde, hasta }) => ({ desde, hasta })),
+        })) ?? null,
     });
   }
 }

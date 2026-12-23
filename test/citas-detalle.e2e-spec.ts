@@ -429,6 +429,7 @@ describe('GET /api/citas/:id — voucher (e2e sin BD, US-02.08)', () => {
               { run: (work) => work(undefined) },
               { publicar: () => Promise.resolve() },
               TZ,
+              { fueraDeHorario: () => Promise.resolve(false) },
             ),
         },
         {

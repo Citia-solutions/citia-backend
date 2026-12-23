@@ -305,12 +305,15 @@ describe('Bandeja de solicitudes /api/solicitudes (e2e sin BD)', () => {
               tx,
               eventos,
               TZ,
+              { fueraDeHorario: () => Promise.resolve(false) },
             ),
         },
         {
           provide: SolicitudesService,
           useFactory: () =>
-            new SolicitudesService(solicitudRepo, tenantRepo, 72),
+            new SolicitudesService(solicitudRepo, tenantRepo, 72, {
+              ofrece: () => Promise.resolve(true),
+            }),
         },
         {
           provide: BandejaSolicitudesService,
@@ -606,7 +609,7 @@ describe('Bandeja de solicitudes /api/solicitudes (e2e sin BD)', () => {
           consentimiento: true,
           tenantId: TENANT_A,
         },
-        avisos: { solapamientos: [] },
+        avisos: { solapamientos: [], fueraDeHorario: false },
       });
 
       const sol = body.solicitud;
@@ -1118,7 +1121,7 @@ describe('Bandeja de solicitudes /api/solicitudes (e2e sin BD)', () => {
         estado: 'pendiente',
         duracionMin: 45,
         tipoConsulta: 'Control',
-        avisos: { solapamientos: [] },
+        avisos: { solapamientos: [], fueraDeHorario: false },
       });
       expect(body.solicitud).toMatchObject({
         id: SOL_REAGENDA,

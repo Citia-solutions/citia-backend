@@ -1,9 +1,12 @@
 import { esRutValido, normalizarRut } from '../../../shared/domain/rut';
 import { RutInvalidoError } from '../../../shared/domain/rut-invalido.error';
+import { ConsultaHorarioService } from '../../horario/application/consulta-horario.service';
 import { ITenantRepository } from '../../tenant/domain/tenant.repository';
 import { SolicitudCita } from '../domain/solicitud-cita.entity';
 import { SolicitudCitaRepository } from '../domain/solicitud-cita.repository';
 import { CrearSolicitudDto } from '../presentation/dto/crear-solicitud.dto';
+import { HoraNoOfrecidaError } from './hora-no-ofrecida.error';
+import { aPreferenciaHoraria } from './preferencia-horaria';
 
 export class SolicitudesService {
   constructor(
@@ -11,6 +14,8 @@ export class SolicitudesService {
     private readonly tenantRepository: ITenantRepository,
     // Ventana de la regla "una solicitud abierta a la vez", en horas.
     private readonly ventanaHoras: number,
+    // Las horas que ofrece la organización (ADR-18).
+    private readonly horario: Pick<ConsultaHorarioService, 'ofrece'>,
   ) {}
 
   /**
@@ -23,12 +28,20 @@ export class SolicitudesService {
    *
    * Lo único que sí se rechaza visiblemente es un RUT mal formado: eso habla
    * del dato que el propio usuario escribió, no de qué existe en el sistema.
+   *
+   * También una hora que no se ofrece (ADR-18): se revisa ANTES de buscar la
+   * organización y de la regla de la solicitud abierta, y dice lo mismo que ya
+   * responde `GET /publico/:tenantSlug/horario`, que es público.
+   *
+   * @throws RutInvalidoError (→ 400), HoraNoOfrecidaError (→ 409).
    */
   async recibir(tenantSlug: string, dto: CrearSolicitudDto): Promise<void> {
     if (!esRutValido(dto.rut)) {
       throw new RutInvalidoError(dto.rut);
     }
     const rut = normalizarRut(dto.rut);
+
+    const preferenciaHoraria = await this.preferencia(tenantSlug, dto);
 
     // Organización inexistente: se descarta en silencio. Un 404 aquí
     // permitiría enumerar clientes probando slugs.
@@ -54,10 +67,26 @@ export class SolicitudesService {
         telefono: dto.telefono.trim(),
         correo: dto.correo.trim(),
         motivo: dto.motivo.trim(),
-        preferenciaHoraria: dto.preferenciaHoraria.trim(),
+        preferenciaHoraria,
         consentimiento: dto.consentimiento,
         terminosVersion: dto.terminosVersion,
       }),
     );
+  }
+
+  /**
+   * Con `fecha` y `hora`, el texto se arma aquí para que lo guardado sea lo
+   * validado. Sin ellas (pestaña abierta con el frontend anterior), el texto
+   * que llegó, como siempre.
+   */
+  private async preferencia(
+    tenantSlug: string,
+    { fecha, hora, preferenciaHoraria }: CrearSolicitudDto,
+  ): Promise<string> {
+    if (!fecha || !hora) return preferenciaHoraria.trim();
+    if (!(await this.horario.ofrece(tenantSlug, fecha, hora))) {
+      throw new HoraNoOfrecidaError();
+    }
+    return aPreferenciaHoraria(fecha, hora);
   }
 }

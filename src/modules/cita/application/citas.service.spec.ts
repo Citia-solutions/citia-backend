@@ -34,6 +34,9 @@ import { EnlaceCitaNoValidoError } from './enlace-cita-no-valido.error';
 import { PacienteNoEncontradoError } from '../../paciente/application/paciente-no-encontrado.error';
 import { RangoFechasInvalidoError } from './rango-fechas-invalido.error';
 
+/** Se calculó y no hay nada que avisar. */
+const SIN_AVISOS = { solapamientos: [], fueraDeHorario: false };
+
 describe('CitasService', () => {
   let service: CitasService;
   let mockCitaRepository: {
@@ -71,6 +74,8 @@ describe('CitasService', () => {
   // TransactionRunner de mentira: ejecuta el trabajo con un contexto ficticio,
   // sin transaccion real. Basta para probar el orden de las llamadas.
   let mockTx: { run: jest.Mock };
+  // Horario de atención (ADR-18): por defecto, la cuenta no configuró nada.
+  let mockHorario: { fueraDeHorario: jest.Mock };
 
   const usuarioAutenticado: AuthenticatedUser = {
     userId: 'usuario-1',
@@ -118,6 +123,8 @@ describe('CitasService', () => {
       run: jest.fn((work: (tx: unknown) => Promise<unknown>) => work('tx')),
     };
 
+    mockHorario = { fueraDeHorario: jest.fn().mockResolvedValue(false) };
+
     service = new CitasService(
       mockCitaRepository,
       mockCambioCitaRepository,
@@ -129,6 +136,7 @@ describe('CitasService', () => {
       mockTx,
       mockEventos,
       'America/Santiago',
+      mockHorario,
     );
   });
 
@@ -416,6 +424,7 @@ describe('CitasService', () => {
           mockTx,
           mockEventos,
           'America/Santiago',
+          mockHorario,
           () => AHORA,
         );
 
@@ -1538,7 +1547,7 @@ describe('CitasService', () => {
 
         // Assert
         expect(result.avisos).toBeInstanceOf(AvisosCitaDto);
-        expect(result.avisos).toEqual({ solapamientos: [] });
+        expect(result.avisos).toEqual(SIN_AVISOS);
       });
 
       it('debería incluir avisos al reagendar', async () => {
@@ -1553,7 +1562,7 @@ describe('CitasService', () => {
         );
 
         // Assert
-        expect(result).toHaveProperty('avisos', { solapamientos: [] });
+        expect(result).toHaveProperty('avisos', SIN_AVISOS);
       });
 
       it('debería incluir avisos al editar', async () => {
@@ -1568,7 +1577,7 @@ describe('CitasService', () => {
         );
 
         // Assert
-        expect(result).toHaveProperty('avisos', { solapamientos: [] });
+        expect(result).toHaveProperty('avisos', SIN_AVISOS);
       });
 
       it.each([
@@ -1612,8 +1621,79 @@ describe('CitasService', () => {
           expect(
             mockCitaRepository.buscarPorProfesionalEnRango,
           ).not.toHaveBeenCalled();
+          expect(mockHorario.fueraDeHorario).not.toHaveBeenCalled();
         },
       );
+    });
+
+    describe('fuera del horario de atención (ADR-18)', () => {
+      beforeEach(() => mockHorario.fueraDeHorario.mockResolvedValue(true));
+
+      it('al crear: avisa y crea igual, consultando la ventana de la cita en el mismo tx', async () => {
+        // Arrange
+        prepararAlta();
+
+        // Act
+        const result = await service.crearCita(dtoAlta, usuarioAutenticado);
+
+        // Assert
+        expect(result.id).toBe(CITA_ID);
+        expect(result.avisos).toEqual({
+          solapamientos: [],
+          fueraDeHorario: true,
+        });
+        expect(mockHorario.fueraDeHorario).toHaveBeenCalledWith(
+          'tenant-1',
+          'usuario-1',
+          new Date(INICIO),
+          50,
+          'tx',
+        );
+      });
+
+      it('al reagendar: mira la hora NUEVA y el horario del DUEÑO de la cita', async () => {
+        // Arrange — un colega del tenant mueve una cita ajena
+        prepararExistente(EstadoCita.CONFIRMADA, 'otro-profesional');
+
+        // Act
+        const result = await service.reagendar(
+          CITA_ID,
+          { inicio: '2026-09-23T13:00:00Z' },
+          usuarioAutenticado,
+        );
+
+        // Assert
+        expect(result.avisos?.fueraDeHorario).toBe(true);
+        expect(mockHorario.fueraDeHorario).toHaveBeenCalledWith(
+          'tenant-1',
+          'otro-profesional',
+          new Date('2026-09-23T13:00:00Z'),
+          50,
+          'tx',
+        );
+      });
+
+      it('al editar: mira la duración NUEVA', async () => {
+        // Arrange
+        prepararExistente(EstadoCita.PENDIENTE);
+
+        // Act
+        const result = await service.editar(
+          CITA_ID,
+          { duracionMin: 120 },
+          usuarioAutenticado,
+        );
+
+        // Assert
+        expect(result.avisos?.fueraDeHorario).toBe(true);
+        expect(mockHorario.fueraDeHorario).toHaveBeenCalledWith(
+          'tenant-1',
+          'usuario-1',
+          new Date(INICIO),
+          120,
+          'tx',
+        );
+      });
     });
 
     describe('pre-filtro del repositorio', () => {
@@ -1833,7 +1913,7 @@ describe('CitasService', () => {
         );
 
         // Assert
-        expect(result.avisos).toEqual({ solapamientos: [] });
+        expect(result.avisos).toEqual(SIN_AVISOS);
         expect(mockPacienteRepository.buscarPorIds).not.toHaveBeenCalled();
       });
     });
@@ -1893,7 +1973,7 @@ describe('CitasService', () => {
         const [evento, txPublicado] = llamadasPublicar()[0];
         expect(evento.nombre).toBe('CitaCreada');
         expect(txPublicado).toBe(txExterna);
-        expect(result.avisos).toEqual({ solapamientos: [] });
+        expect(result.avisos).toEqual(SIN_AVISOS);
         expect(result.paciente?.id).toBe('paciente-1');
         // El origen lo decide quien llama (US-07.01).
         expect(primeraCitaGuardada().origen).toBe(OrigenCita.SOLICITUD_PUBLICA);
@@ -2143,6 +2223,7 @@ describe('CitasService', () => {
         mockTx,
         mockEventos,
         'America/Santiago',
+        mockHorario,
         () => reloj,
       );
       mockCitaRepository.guardar.mockImplementation((c: Cita) =>
@@ -2646,7 +2727,7 @@ describe('CitasService', () => {
         expect(result.id).toBe(CITA_ID);
         expect(result.inicio).toEqual(new Date('2026-10-22T18:00:00Z'));
         expect(result.estado).toBe(EstadoCita.PENDIENTE);
-        expect(result.avisos).toEqual({ solapamientos: [] });
+        expect(result.avisos).toEqual(SIN_AVISOS);
         const [evento, txPublicado] = llamadasPublicar()[0];
         expect(evento.nombre).toBe('CitaReagendada');
         expect(evento.payload.inicioAnterior).toEqual(INICIO);

@@ -60,4 +60,40 @@ describe('CrearSolicitudDto', () => {
       );
     },
   );
+
+  describe('fecha y hora (ADR-18): opcionales, pero juntas', () => {
+    it.each([
+      { fecha: '2026-09-17', hora: '10:00' },
+      { fecha: null, hora: null },
+    ])('debería aceptar %p', async (campos) => {
+      expect(await mensajes({ ...valido, ...campos })).toEqual({});
+    });
+
+    it('debería rechazar una sin la otra', async () => {
+      expect(
+        Object.keys(await mensajes({ ...valido, fecha: '2026-09-17' })),
+      ).toEqual(['hora']);
+      expect(Object.keys(await mensajes({ ...valido, hora: '10:00' }))).toEqual(
+        ['fecha'],
+      );
+    });
+
+    it.each(['2026-02-30', '17-09-2026', '2026-09-17T10:00:00Z', '', 1])(
+      'debería rechazar fecha %p',
+      async (fecha) => {
+        expect(
+          Object.keys(await mensajes({ ...valido, fecha, hora: '10:00' })),
+        ).toEqual(['fecha']);
+      },
+    );
+
+    it.each(['24:00', '9:00', '10:00:00', '', 10])(
+      'debería rechazar hora %p',
+      async (hora) => {
+        expect(
+          Object.keys(await mensajes({ ...valido, fecha: '2026-09-17', hora })),
+        ).toEqual(['hora']);
+      },
+    );
+  });
 });

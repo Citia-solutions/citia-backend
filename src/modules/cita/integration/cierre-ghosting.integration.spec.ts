@@ -11,6 +11,8 @@ import { TypeOrmEventosSalidaRepository } from '../../../shared/infrastructure/s
 import { TypeOrmTransactionRunner } from '../../../shared/infrastructure/typeorm-transaction-runner';
 import { AuthenticatedUser } from '../../auth/jwt-payload.interface';
 import { PacientesService } from '../../paciente/application/pacientes.service';
+import { HorarioAtencionFechaOrmEntity } from '../../horario/infrastructure/persistence/horario-atencion-fecha.orm-entity';
+import { HorarioAtencionOrmEntity } from '../../horario/infrastructure/persistence/horario-atencion.orm-entity';
 import { AceptacionTerminosOrmEntity } from '../../paciente/infrastructure/persistence/aceptacion-terminos.orm-entity';
 import { PacienteOrmEntity } from '../../paciente/infrastructure/persistence/paciente.orm-entity';
 import { TypeOrmAceptacionTerminosRepository } from '../../paciente/infrastructure/persistence/typeorm-aceptacion-terminos.repository';
@@ -107,6 +109,9 @@ const configuracionTypeOrm: TypeOrmModuleOptions = {
     CitaOrmEntity,
     CambioCitaOrmEntity,
     EnlaceCitaOrmEntity,
+    // CitaModule importa HorarioModule (ADR-18).
+    HorarioAtencionOrmEntity,
+    HorarioAtencionFechaOrmEntity,
     EventoSalidaOrmEntity,
     // Las dos tablas que LEE el job (de otros módulos, sin import en `cita`).
     RecordatorioOrmEntity,
@@ -416,6 +421,8 @@ describe('Job G1: cierre por ghosting contra PostgreSQL (integration)', () => {
         transaccionesB,
         new PublicadorEventosEnSalida(new TypeOrmEventosSalidaRepository()),
         TZ,
+        // El cierre no calcula avisos.
+        { fueraDeHorario: () => Promise.resolve(false) },
       ),
       TZ,
       () => AHORA,

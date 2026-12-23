@@ -28,7 +28,7 @@ src/modules/portal-paciente/
 │   └── dto/                                  ← VistaCitaPacienteDto, CancelarCitaPacienteDto, PedirOtraHoraDto,
 │                                                AceptarTerminosDto (US-11), @Recortar
 ├── integration/                              ← contra Postgres (npm run test:integration)
-└── portal-paciente.module.ts                 ← importa SharedModule, CitaModule, SolicitudModule, PacienteModule
+└── portal-paciente.module.ts                 ← importa SharedModule, CitaModule, SolicitudModule, PacienteModule, HorarioModule
 ```
 
 ## Endpoints (prefijo global `/api`, sin JWT)
@@ -59,6 +59,7 @@ VistaCitaPacienteDto = {
   accionesPermitidas: Array<'confirmar' | 'cancelar' | 'pedirOtraHora'>;
   solicitudOtraHora: { preferencia: string; solicitadaEn: string } | null;
   terminosPendientes: boolean; // US-11: sin aceptación PROPIA (formulario o enlace) de una versión que cubre
+  horarioAtencion: { dia: number; tramos: { desde: string; hasta: string }[] }[] | null; // ADR-18, dia 1 = lunes
 }
 ```
 
@@ -90,6 +91,8 @@ VistaCitaPacienteDto = {
 - **La vista nunca lleva** nombre del paciente, RUT, contacto, `tipoConsulta`, ids
   internos ni el token. Si se agrega un campo a `VistaCitaPacienteDto`, revisar esta lista.
   *`terminosPendientes` es un booleano sobre la autorización, no un dato del paciente* (US-11).
+  *`horarioAtencion` es la semana habitual del profesional dueño de la cita* (ADR-18; `null` si no la configuró): no
+  dice qué horas están ocupadas ni trae las semanas distintas a la habitual.
 - **Ninguna ruta acepta ids del cliente**: todo es `token → enlace → cita → tenant`.
 - **Una transacción por petición**, siempre en este orden:
   1. `EnlacesCitaService.resolver(token, tx)` → enlace + cita **bloqueada** con
@@ -131,6 +134,7 @@ VistaCitaPacienteDto = {
 - `portal-paciente → paciente` (US-11): `PacientesService.titularAceptoVigente` y `registrarAceptacion`,
   `VersionTerminosNoVigenteError` y el decorador `@VersionTerminosVigente()`. `paciente` no importa
   ningún módulo de los de arriba (sin ciclo).
+- `portal-paciente → horario` (ADR-18): `ConsultaHorarioService.habitual`, en el tx de la petición.
 - Lectura de nombres con su PROPIO lector SQL sobre `usuarios` y `tenants`
   (`LectorNombresCita`): `UsuariosModule` no tiene búsqueda por id y así no se amplía
   su superficie. Solo lectura; si cambian esas columnas, cambia el lector.
