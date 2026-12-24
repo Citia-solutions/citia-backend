@@ -398,6 +398,10 @@ construir en los próximos dos meses hace más caro añadirlo después?
 **Entregable:** una respuesta de un párrafo. Si es "no", se archiva y no se vuelve a tocar. Si es
 "sí", decir qué exactamente.
 
+> **Respondida en parte (2026-12-23):** el usuario pidió el **horario de atención**, y lo resuelve
+> [ADR-18](Decisions/ADR-18.md) ([US-12](Features/us12-horario-atencion.md)). Sigue sin construirse lo demás:
+> descontar las horas ya ocupadas y que el paciente reserve un hueco.
+
 ---
 
 ## Para el arquitecto

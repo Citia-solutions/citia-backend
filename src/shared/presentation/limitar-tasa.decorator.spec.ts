@@ -53,6 +53,8 @@ describe('LimitarTasa', () => {
       login: { limite: 5, ventanaMs: MINUTO, clave: 'ip' },
       registro: { limite: 5, ventanaMs: HORA, clave: 'ip' },
       solicitudPublica: { limite: 5, ventanaMs: HORA, clave: 'ip' },
+      // ADR-18: las horas que ofrece el formulario público.
+      horarioPublico: { limite: 60, ventanaMs: MINUTO, clave: 'ip' },
       portalPorIp: { limite: 30, ventanaMs: MINUTO, clave: 'ip' },
       portalPorEnlace: { limite: 5, ventanaMs: HORA, clave: 'enlace' },
       cambioContrasena: { limite: 5, ventanaMs: HORA, clave: 'ip' },

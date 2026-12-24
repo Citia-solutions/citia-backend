@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 
 import { SolicitudesService } from '../application/solicitudes.service';
@@ -18,6 +18,7 @@ describe('SolicitudesPublicasController', () => {
   let controller: SolicitudesPublicasController;
   let findBySlug: jest.Mock;
   let guardar: jest.Mock;
+  let ofrece: jest.Mock;
 
   // Como lo arma el ValidationPipe. Con `plainToInstance` el cuerpo no depende
   // de los campos que declare el DTO: `terminosVersion` (US-11) compila esté o
@@ -37,12 +38,18 @@ describe('SolicitudesPublicasController', () => {
   beforeEach(() => {
     findBySlug = jest.fn().mockResolvedValue({ id: 'tenant-1', slug: SLUG });
     guardar = jest.fn().mockResolvedValue(undefined);
+    ofrece = jest.fn().mockResolvedValue(true);
     const solicitudes = {
       guardar,
       buscarAbiertaPorRut: jest.fn().mockResolvedValue(null),
     };
     controller = new SolicitudesPublicasController(
-      new SolicitudesService(solicitudes as never, { findBySlug } as never, 72),
+      new SolicitudesService(
+        solicitudes as never,
+        { findBySlug } as never,
+        72,
+        { ofrece },
+      ),
     );
   });
 
@@ -67,4 +74,23 @@ describe('SolicitudesPublicasController', () => {
       expect(guardar).toHaveBeenCalledTimes(1);
     },
   );
+
+  it('debería responder 409 con un mensaje para el paciente si la hora no se ofrece (ADR-18)', async () => {
+    // Arrange
+    ofrece.mockResolvedValue(false);
+    const dto = {
+      ...cuerpo('12.345.678-5'),
+      fecha: '2026-09-17',
+      hora: '20:00',
+    };
+
+    // Act
+    const respuesta = controller.recibir(SLUG, dto);
+
+    // Assert
+    await expect(respuesta).rejects.toThrow(
+      new ConflictException('Esa hora ya no está disponible. Elige otra hora.'),
+    );
+    expect(guardar).not.toHaveBeenCalled();
+  });
 });

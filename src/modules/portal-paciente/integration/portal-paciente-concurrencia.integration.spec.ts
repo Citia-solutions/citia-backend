@@ -18,6 +18,7 @@ import { CitaRepository } from '../../cita/domain/cita.repository';
 import { EnlaceCitaRepository } from '../../cita/domain/enlace-cita.repository';
 import { PedidoPor } from '../../cita/domain/cambio-cita.entity';
 import { TransicionEstadoInvalidaError } from '../../cita/domain/exceptions/transicion-estado-invalida.error';
+import { ConsultaHorarioService } from '../../horario/application/consulta-horario.service';
 import { PacientesService } from '../../paciente/application/pacientes.service';
 import { PacienteRepository } from '../../paciente/domain/paciente.repository';
 import { BandejaSolicitudesService } from '../../solicitud/application/bandeja-solicitudes.service';
@@ -145,6 +146,7 @@ describe('Portal del paciente: concurrencia contra PostgreSQL (integration)', ()
       modulo.get(LectorNombresCita),
       pacientes,
       'America/Santiago',
+      modulo.get(ConsultaHorarioService),
     );
 
   const bandejaEn = (qr: QueryRunner): BandejaSolicitudesService =>
@@ -1147,6 +1149,7 @@ describe('Portal del paciente: concurrencia contra PostgreSQL (integration)', ()
         enLaAbierta(qr),
         modulo.get(PublicadorEventos),
         'America/Santiago',
+        modulo.get(ConsultaHorarioService),
       );
 
     const ordenDe = (citaId: string) =>

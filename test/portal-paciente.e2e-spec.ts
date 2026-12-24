@@ -87,6 +87,7 @@ interface VistaBody {
   solicitudOtraHora: { preferencia: string; solicitadaEn: string } | null;
   // US-11: sin aceptación PROPIA (formulario o enlace) de una versión que cubre.
   terminosPendientes: boolean;
+  horarioAtencion: { dia: number; tramos: unknown[] }[] | null;
 }
 interface SolicitudBody {
   id: string;
@@ -417,6 +418,7 @@ describe('Portal del paciente /api/publico/cita (e2e con Postgres)', () => {
         solicitudOtraHora: null,
         // US-11: el profesional la marcó; el paciente todavía no aceptó.
         terminosPendientes: true,
+        horarioAtencion: null,
       });
       expect(res.headers['cache-control']).toBe('no-store');
       expect(res.headers['referrer-policy']).toBe('no-referrer');
@@ -551,6 +553,8 @@ describe('Portal del paciente /api/publico/cita (e2e con Postgres)', () => {
           'accionesPermitidas',
           'duracionMin',
           'estado',
+          // ADR-18: el horario habitual del profesional, o null.
+          'horarioAtencion',
           'inicio',
           'organizacion',
           'profesional',

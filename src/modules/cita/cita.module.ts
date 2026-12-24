@@ -6,6 +6,8 @@ import { SharedModule } from '../../shared/shared.module';
 import { PublicadorEventos } from '../../shared/application/publicador-eventos';
 import { TransactionRunner } from '../../shared/application/transaction-runner';
 import type { Entorno } from '../../shared/infrastructure/config/entorno';
+import { ConsultaHorarioService } from '../horario/application/consulta-horario.service';
+import { HorarioModule } from '../horario/horario.module';
 import { PacientesService } from '../paciente/application/pacientes.service';
 import { PacienteModule } from '../paciente/paciente.module';
 import { PacienteRepository } from '../paciente/domain/paciente.repository';
@@ -45,6 +47,9 @@ import { FichaPacienteController } from './presentation/ficha-paciente.controlle
     // y validar que el paciente pertenece al tenant) y PacientesService
     // (resolver-o-crear por RUT al agendar).
     PacienteModule,
+    // ConsultaHorarioService: el aviso `fueraDeHorario` (ADR-18). `horario`
+    // no importa este módulo.
+    HorarioModule,
     // TransactionRunner: agendar escribe en dos tablas y debe ser atomico.
     SharedModule,
   ],
@@ -63,6 +68,7 @@ import { FichaPacienteController } from './presentation/ficha-paciente.controlle
         tx: TransactionRunner,
         eventos: PublicadorEventos,
         config: ConfigService,
+        horario: ConsultaHorarioService,
       ) =>
         new CitasService(
           cr,
@@ -72,6 +78,7 @@ import { FichaPacienteController } from './presentation/ficha-paciente.controlle
           tx,
           eventos,
           config.get<string>('APP_TZ', 'America/Santiago'),
+          horario,
         ),
       inject: [
         CitaRepository,
@@ -81,6 +88,7 @@ import { FichaPacienteController } from './presentation/ficha-paciente.controlle
         TransactionRunner,
         PublicadorEventos,
         ConfigService,
+        ConsultaHorarioService,
       ],
     },
     {

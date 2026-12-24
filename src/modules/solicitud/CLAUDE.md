@@ -24,6 +24,8 @@ src/modules/solicitud/
 │   ├── bandeja-solicitudes.service.ts    ← Ruta AUTENTICADA: listar/aceptar/rechazar
 │   ├── solicitudes-otra-hora.service.ts  ← EXPORTADO al portal: abierta() / pedir() (Fase 3)
 │   ├── suscriptor-solicitudes.ts         ← SuscriptorEventos del outbox (Fase 3)
+│   ├── preferencia-horaria.ts            ← aPreferenciaHoraria(fecha, hora): el texto exacto del frontend (ADR-18)
+│   ├── hora-no-ofrecida.error.ts         ← formulario público, fuera del horario → 409
 │   ├── solicitud-no-encontrada.error.ts  ← → 404
 │   ├── datos-aceptacion-incompletos.error.ts  ← `nueva` sin duracionMin/tipoConsulta → 400
 │   └── evento-solicitud-invalido.error.ts     ← hecho mal formado (reintento → carta muerta)
@@ -40,7 +42,7 @@ src/modules/solicitud/
 
 | Método | Ruta                               | Guard | Status | Respuesta |
 |--------|------------------------------------|-------|--------|-----------|
-| POST   | `/publico/:tenantSlug/solicitudes` | — (5/h por IP) | 202 siempre / 400 | `SolicitudRecibidaDto` (idéntica exista o no el tenant) |
+| POST   | `/publico/:tenantSlug/solicitudes` | — (5/h por IP) | 202 siempre / 400 / 409 | `SolicitudRecibidaDto` (idéntica exista o no el tenant) |
 | GET    | `/solicitudes?estado=&citaOrigenId=` | JWT | 200 / 400 | `SolicitudBandejaDto[]` (defecto `recibida`, tope 100) |
 | POST   | `/solicitudes/:id/aceptar`         | JWT   | 201 / 400 / 404 / 409 | `{ solicitud, cita }` |
 | POST   | `/solicitudes/:id/rechazar`        | JWT   | 200 / 404 / 409 | `SolicitudBandejaDto` (sin cuerpo) |
@@ -51,6 +53,13 @@ src/modules/solicitud/
   `MENSAJE_VERSION_TERMINOS_NO_VIGENTE`). Los dos son 400 del `ValidationPipe`, **antes** de buscar la
   organización: el 202 sigue uniforme. La versión se guarda en `solicitudes_cita.terminos_version`
   (`SolicitudesService.recibir` sigue con un solo `INSERT` y sin transacción).
+- **`fecha` (YYYY-MM-DD) y `hora` (HH:mm) del formulario público (ADR-18):** opcionales, pero juntas (una sola →
+  400). Con ellas, `SolicitudesService.recibir` pregunta `ConsultaHorarioService.ofrece` después del RUT y **antes** de
+  buscar la organización y de la regla de la solicitud abierta; si la hora no se ofrece, `HoraNoOfrecidaError` → 409
+  con mensaje para el paciente. No revela nada: el horario ya es público y una organización que no existe responde como
+  una sin configurar. `preferenciaHoraria` (sigue siendo obligatoria en el cuerpo) se **ignora** y la arma
+  `aPreferenciaHoraria` con el texto exacto del frontend, que la bandeja lee con una expresión regular. Sin ellas
+  (pestañas abiertas con el frontend anterior), todo como antes.
 - `estado` admite `recibida | aceptada | rechazada | descartada`. `citaOrigenId` (uuid,
   opcional): solo las de reagendamiento de esa cita; el voucher pregunta
   `?citaOrigenId=<id>&estado=recibida` ("El paciente pidió otra hora"). Otro tenant → `[]`.
@@ -82,7 +91,7 @@ src/modules/solicitud/
 
 ## Reglas del módulo
 
-- **Dependencias: solicitud → cita y solicitud → paciente, nunca al revés.**
+- **Dependencias: solicitud → cita, solicitud → paciente y solicitud → horario, nunca al revés.**
   La bandeja usa `CitasService.agendar`, `reagendarEnTx` y `resumenesPorIds` (exportados
   por `CitaModule`) y, desde US-11, `PacientesService.registrarAceptacion` (canal
   `formulario_publico`); pedir otra hora lee la ficha con `PacienteRepository`. Los DTO usan el
@@ -98,7 +107,7 @@ src/modules/solicitud/
 
   Cambiar esas columnas, sus valores o ese índice obliga a revisar el job G1.
 - **Tres servicios separados.** `SolicitudesService` (anónimo) solo tiene el
-  repositorio de solicitudes y tenants: **no** darle `CitasService`, `PacientesService` ni
+  repositorio de solicitudes, tenants y la lectura del horario (`ofrece`): **no** darle `CitasService`, `PacientesService` ni
   `TransactionRunner` (US-11 no lo cambia: la aceptación nace en la bandeja, D10). Todo lo autenticado va en `BandejaSolicitudesService`.
   `SolicitudesOtraHoraService` no abre transacciones: corre en la del portal.
 - **Aceptar/rechazar**: una transacción + `buscarPorIdParaActualizar` (FOR UPDATE);

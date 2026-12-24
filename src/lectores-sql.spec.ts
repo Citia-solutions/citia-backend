@@ -53,6 +53,8 @@ const DUENOS: Readonly<Record<string, string>> = {
   eventos_salida: 'shared',
   mensajes_soporte: 'soporte',
   evaluaciones_riesgo: 'riesgo',
+  horarios_atencion: 'horario',
+  horarios_atencion_fechas: 'horario',
 };
 
 /**
@@ -83,6 +85,10 @@ const INVENTARIO: Readonly<Record<string, readonly string[]>> = {
     'cambios_cita',
     'recordatorios',
     'enlaces_cita',
+  ],
+  // ADR-18: citas vigentes que quedan fuera del horario recién guardado.
+  'modules/horario/infrastructure/persistence/sql-lector-citas-vigentes.ts': [
+    'citas',
   ],
   // US-08: ficha del paciente. Solo tablas propias de `cita`; está aquí
   // porque todo `sql-*.ts` va en el inventario (regla 5).

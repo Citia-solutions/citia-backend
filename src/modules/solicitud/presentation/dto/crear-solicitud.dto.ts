@@ -3,10 +3,19 @@ import {
   IsEmail,
   IsNotEmpty,
   IsString,
+  Matches,
   MaxLength,
+  ValidateIf,
 } from 'class-validator';
 
+import { IsFechaCalendario } from '../../../../shared/presentation/is-fecha-calendario.decorator';
 import { VersionTerminosVigente } from '../../../paciente/presentation/dto/version-terminos.decorator';
+
+/** `fecha` y `hora` van juntas: si viene una, se validan las dos. */
+const ConFechaUHora = (): PropertyDecorator =>
+  ValidateIf(
+    ({ fecha, hora }: CrearSolicitudDto) => fecha != null || hora != null,
+  );
 
 /**
  * Cuerpo del formulario público del paciente.
@@ -18,7 +27,7 @@ import { VersionTerminosVigente } from '../../../paciente/presentation/dto/versi
  * `citia-frontend/src/features/crear-cita/model/flujoCitaModel.ts`, DTF-06):
  * si cambian aquí, cambiar allá en el mismo cambio.
  *
- * Todos obligatorios por ahora, incluido el RUT: es el filtro estructural de
+ * Todos obligatorios por ahora (salvo `fecha` y `hora`), incluido el RUT: es el filtro estructural de
  * entrada de la vía pública, que asume personas chilenas.
  */
 export class CrearSolicitudDto {
@@ -50,11 +59,29 @@ export class CrearSolicitudDto {
   @MaxLength(300)
   motivo: string;
 
-  /** "mañanas", "jueves después de las 15h". Sustituye a elegir hora. */
+  /**
+   * "mañanas", "jueves después de las 15h". Con `fecha` y `hora` no se usa: el
+   * backend arma el texto desde ellas.
+   */
   @IsString()
   @IsNotEmpty()
   @MaxLength(200)
   preferenciaHoraria: string;
+
+  /**
+   * Día y hora elegidos (ADR-18), que se validan contra el horario de atención.
+   * Opcionales para no romper una pestaña abierta con el frontend anterior,
+   * pero juntas: una sola → 400.
+   */
+  @ConFechaUHora()
+  @IsFechaCalendario()
+  fecha?: string;
+
+  @ConFechaUHora()
+  @Matches(/^([01]\d|2[0-3]):[0-5]\d$/, {
+    message: 'hora debe tener el formato HH:mm',
+  })
+  hora?: string;
 
   /**
    * Requisito legal, y aquí lo marca el titular del dato. Desde US-11 (ADR-16

@@ -50,6 +50,9 @@ const TZ = 'America/Santiago';
 const INICIO = new Date('2026-10-20T13:00:00.000Z');
 const ANTES = new Date('2026-10-20T10:00:00.000Z');
 
+/** `CitasService` sin avisos de horario: las acciones del paciente no los usan. */
+const SIN_HORARIO = { fueraDeHorario: () => Promise.resolve(false) };
+
 describe('PortalPacienteService', () => {
   const tenantId = randomUUID();
   const otroTenant = randomUUID();
@@ -73,6 +76,7 @@ describe('PortalPacienteService', () => {
   let derivador: DerivadorTokenEnlaceDePrueba;
   let enlacesService: EnlacesCitaService;
   let nombres: { leer: jest.Mock };
+  let horario: { habitual: jest.Mock };
   let portal: PortalPacienteService;
 
   let cita: Cita;
@@ -157,6 +161,7 @@ describe('PortalPacienteService', () => {
       transacciones,
       eventos,
       TZ,
+      SIN_HORARIO,
       reloj,
     );
     const otraHora = new SolicitudesOtraHoraService(
@@ -165,6 +170,7 @@ describe('PortalPacienteService', () => {
       eventos,
     );
     nombres = { leer: jest.fn().mockResolvedValue(NOMBRES) };
+    horario = { habitual: jest.fn().mockResolvedValue(null) };
     portal = new PortalPacienteService(
       transacciones,
       enlacesService,
@@ -173,6 +179,7 @@ describe('PortalPacienteService', () => {
       nombres,
       pacientesService,
       TZ,
+      horario,
       reloj,
     );
 
@@ -213,7 +220,42 @@ describe('PortalPacienteService', () => {
         solicitudOtraHora: null,
         // US-11: el paciente no tiene ninguna aceptación propia.
         terminosPendientes: true,
+        // ADR-18: el profesional no configuró su horario.
+        horarioAtencion: null,
       });
+    });
+
+    it('debería mostrar el horario habitual del profesional DUEÑO de la cita, de lunes (1) a domingo (7)', async () => {
+      // Arrange — atiende solo lunes y miércoles
+      const tramo = { desde: '09:00', hasta: '13:00' };
+      horario.habitual.mockResolvedValue([
+        [tramo],
+        [],
+        [tramo],
+        [],
+        [],
+        [],
+        [],
+      ]);
+
+      // Act
+      const vista = await portal.ver(token);
+
+      // Assert
+      expect(horario.habitual).toHaveBeenCalledWith(
+        tenantId,
+        duenio,
+        expect.anything(),
+      );
+      expect(vista.horarioAtencion).toEqual([
+        { dia: 1, tramos: [tramo] },
+        { dia: 2, tramos: [] },
+        { dia: 3, tramos: [tramo] },
+        { dia: 4, tramos: [] },
+        { dia: 5, tramos: [] },
+        { dia: 6, tramos: [] },
+        { dia: 7, tramos: [] },
+      ]);
     });
 
     it('no debería exponer datos del paciente, tipo de consulta, ids ni el token', async () => {
@@ -521,6 +563,7 @@ describe('PortalPacienteService', () => {
         transacciones,
         eventos,
         TZ,
+        SIN_HORARIO,
         () => INICIO,
       );
       const portalAlLimite = new PortalPacienteService(
@@ -531,6 +574,7 @@ describe('PortalPacienteService', () => {
         nombres,
         pacientesService,
         TZ,
+        horario,
         () => ahora,
       );
       const antes = foto();

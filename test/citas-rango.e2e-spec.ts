@@ -224,6 +224,8 @@ describe('Agenda por rango y avisos de solapamiento (e2e sin BD)', () => {
               tx,
               eventos,
               TZ,
+              // Nadie configuró un horario.
+              { fueraDeHorario: () => Promise.resolve(false) },
             ),
         },
         // CitasController lo inyecta para invalidar el enlace (Fase 3); esta
@@ -444,12 +446,15 @@ describe('Agenda por rango y avisos de solapamiento (e2e sin BD)', () => {
       expect(citaRepo.citas.has(body.id)).toBe(true);
     });
 
-    it('debería responder 201 con avisos { solapamientos: [] } cuando no hay choque', async () => {
+    it('debería responder 201 con avisos vacíos cuando no hay choque', async () => {
       // Act
       const res = await crear('2026-09-24T10:00:00-03:00').expect(201);
 
       // Assert
-      expect((res.body as CitaBody).avisos).toEqual({ solapamientos: [] });
+      expect((res.body as CitaBody).avisos).toEqual({
+        solapamientos: [],
+        fueraDeHorario: false,
+      });
     });
 
     it('no debería avisar contra una cita pegada (intervalo semiabierto)', async () => {
@@ -457,7 +462,10 @@ describe('Agenda por rango y avisos de solapamiento (e2e sin BD)', () => {
       const res = await crear('2026-09-22T11:40:00-03:00').expect(201);
 
       // Assert
-      expect((res.body as CitaBody).avisos).toEqual({ solapamientos: [] });
+      expect((res.body as CitaBody).avisos).toEqual({
+        solapamientos: [],
+        fueraDeHorario: false,
+      });
     });
 
     it('no debería avisar contra citas terminales', async () => {
@@ -465,7 +473,10 @@ describe('Agenda por rango y avisos de solapamiento (e2e sin BD)', () => {
       const res = await crear('2026-09-23T09:10:00-03:00').expect(201);
 
       // Assert
-      expect((res.body as CitaBody).avisos).toEqual({ solapamientos: [] });
+      expect((res.body as CitaBody).avisos).toEqual({
+        solapamientos: [],
+        fueraDeHorario: false,
+      });
     });
 
     it('debería responder 400 cuando duracionMin supera 1440', async () => {
@@ -498,7 +509,10 @@ describe('Agenda por rango y avisos de solapamiento (e2e sin BD)', () => {
         .expect(200);
 
       // Assert
-      expect((res.body as CitaBody).avisos).toEqual({ solapamientos: [] });
+      expect((res.body as CitaBody).avisos).toEqual({
+        solapamientos: [],
+        fueraDeHorario: false,
+      });
     });
 
     it('debería comparar contra la agenda del DUEÑO cuando reagenda un colega', async () => {

@@ -1,4 +1,5 @@
 import { AuthenticatedUser } from '../../auth/jwt-payload.interface';
+import { ConsultaHorarioService } from '../../horario/application/consulta-horario.service';
 import { PacienteNoEncontradoError } from '../../paciente/application/paciente-no-encontrado.error';
 import { PacientesService } from '../../paciente/application/pacientes.service';
 import { CanalAceptacion } from '../../paciente/domain/aceptacion-terminos.entity';
@@ -190,6 +191,9 @@ export class CitasService {
     // Zona horaria de la clínica (ej. 'America/Santiago'). El "día" y la "hora"
     // se calculan en esta zona, no en la del servidor (contenedor en UTC).
     private readonly tz: string,
+    // Aviso `fueraDeHorario` (ADR-18). Obligatorio: sin él, el aviso faltaría
+    // en silencio.
+    private readonly horario: Pick<ConsultaHorarioService, 'fueraDeHorario'>,
     // Reloj del dominio: la validez del enlace en las acciones del paciente
     // (`ahora < inicio`) y, desde US-07.01, la hora de las marcas del
     // profesional y del job G1 (`ahora ≥ inicio`) y las `accionesPermitidas`
@@ -1095,7 +1099,8 @@ export class CitasService {
   }
 
   /**
-   * Solapamientos de `cita` en la agenda de su profesional DUEÑO (ADR-11).
+   * Avisos de `cita` respecto de su profesional DUEÑO: solapamientos en su
+   * agenda (ADR-11) y si queda fuera de su horario de atención (ADR-18).
    *
    * Se llama dentro de la transaccion de la operacion y DESPUES de guardar,
    * para comparar contra el estado ya escrito. El repositorio solo pre-filtra
@@ -1125,6 +1130,13 @@ export class CitasService {
 
     return new AvisosCitaDto({
       solapamientos: await this.aDashboard(choques, cita.tenantId, tx),
+      fueraDeHorario: await this.horario.fueraDeHorario(
+        cita.tenantId,
+        cita.usuarioId,
+        cita.inicio,
+        cita.duracionMin,
+        tx,
+      ),
     });
   }
 

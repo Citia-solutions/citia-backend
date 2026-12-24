@@ -513,7 +513,7 @@ Para dimensionar el riesgo:
 
 | Tema | Por qué se aplaza |
 |---|---|
-| **Modelo de disponibilidad** (horarios, huecos, reserva real) | Fase 2. ADR propio. |
+| **Modelo de disponibilidad** (horarios, huecos, reserva real) | Fase 2. ADR propio. *(2026-12-23: los **horarios** los resuelve [ADR-18](ADR-18.md); huecos y reserva real siguen aplazados.)* |
 | **Solapamiento de citas** | ✅ **Resuelta el 2026-09-25 por [ADR-11](ADR-11.md): avisar y permitir.** Texto original: Hoy se aceptan citas solapadas y en el pasado. **Ojo: elegir B1 no resuelve esto.** B1 evita que un *tercero* provoque el choque; no evita que el profesional se lo provoque a sí mismo al agendar o reagendar. *Detectar* el choque es una consulta sobre las citas del profesional en ese rango —sin modelo de disponibilidad, sin concepto nuevo—; *impedirlo* sí requeriría B2. La recomendación es **avisar y permitir**. Decisión de producto pendiente. |
 | **Fusión de pacientes duplicados** | Con RUT el problema queda acotado a las altas manuales sin documento. Decidir con datos si merece herramienta. |
 | **Verificación del contacto del paciente** | Encadenada a RF-06 (canal de recordatorios). Mismo canal, misma decisión — y es también lo que cerraría la suplantación de RUT. |

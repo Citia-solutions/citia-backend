@@ -58,6 +58,7 @@ describe('PortalPacienteController', () => {
     accionesPermitidas: ['confirmar', 'cancelar', 'pedirOtraHora'],
     solicitudOtraHora: null,
     terminosPendientes: false,
+    horarioAtencion: null,
   });
 
   beforeEach(() => {

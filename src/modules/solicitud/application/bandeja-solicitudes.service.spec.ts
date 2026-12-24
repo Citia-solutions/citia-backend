@@ -123,7 +123,7 @@ describe('BandejaSolicitudesService', () => {
       consentimiento: true,
       tenantId: 'tenant-1',
     }),
-    avisos: new AvisosCitaDto({ solapamientos: [] }),
+    avisos: new AvisosCitaDto({ solapamientos: [], fueraDeHorario: false }),
   });
 
   // --- Fase 3: reagendamiento -------------------------------------------
@@ -162,7 +162,7 @@ describe('BandejaSolicitudesService', () => {
     tipoConsulta: 'Control',
     estado: EstadoCita.PENDIENTE,
     pacienteId: 'paciente-7',
-    avisos: new AvisosCitaDto({ solapamientos: [] }),
+    avisos: new AvisosCitaDto({ solapamientos: [], fueraDeHorario: false }),
   });
 
   const resumen = (
@@ -1277,6 +1277,7 @@ describe('BandejaSolicitudesService', () => {
         transacciones,
         eventos,
         'America/Santiago',
+        { fueraDeHorario: () => Promise.resolve(false) },
       );
       bandeja = new BandejaSolicitudesService(
         solicitudes,

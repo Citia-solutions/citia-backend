@@ -166,6 +166,13 @@ confirmación es POSTERIOR al último `reagendada` (H9, US-07.01: una `pendiente
 `asistio`, y una confirmación de la hora anterior no cuenta; a igual instante tampoco). Lo calcula
 `ultimosCambiosPorTipo(…, [confirmada, reagendada])`. `canceladaPor` solo con `cancelada`.
 
+### `avisos` (crear, editar, reagendar y aceptar una solicitud)
+
+`{ solapamientos: CitaDashboardDto[], fueraDeHorario: boolean }`, siempre los dos. `fueraDeHorario` (ADR-18): la
+cita no cabe entera en el horario de atención de su profesional DUEÑO (`ConsultaHorarioService.fueraDeHorario`, en
+el mismo `tx`, después de guardar); sin horario configurado es siempre `false`. Informa: nunca cambia el código de
+estado ni impide guardar.
+
 ## Reglas del módulo
 
 - **Quién puede importar `CitaModule`:** `solicitud` (bandeja: `agendar(…, SOLICITUD_PUBLICA)`,
@@ -174,7 +181,7 @@ confirmación es POSTERIOR al último `reagendada` (H9, US-07.01: una `pendiente
   `recordatorio` (solo `EnlacesCitaService.asegurarActivo`), `portal-paciente` (`resolver`,
   `registrarPrimeraApertura` + acciones del paciente) y el módulo hermano `CitaPlanificacionModule`
   (`CierreGhostingService`). **`cita` no importa ninguno de ellos** (sin ciclos; sí importa `paciente`,
-  que no importa a nadie de negocio); se entera de lo demás por el
+  que no importa a nadie de negocio, y `horario`, que lee `citas` con SQL propio y no importa `cita`); se entera de lo demás por el
   outbox, nunca por import. **Única dependencia de esquema (US-07.01):** `SqlCandidatasGhosting` LEE
   con SQL `recordatorios` y `solicitudes_cita` (ver "Esquema de US-07.01"), sin imports de TypeScript.
 - **Tenant y usuario del token, nunca del body.** El paciente nunca manda ids: todo es
@@ -301,6 +308,7 @@ columna o un valor de abajo obliga a revisar ese lector y su prueba de integraci
 |---|---|---|
 | `recordatorio/infrastructure/persistence/sql-lector-citas.ts` | `recordatorio` (ADR-13 §1) | `citas`: `id`, `tenant_id`, `usuario_id`, `paciente_id`, `inicio`, `estado`, para planificar y reconciliar recordatorios (además lee `pacientes`, `usuarios` y `tenants`, que no son de `cita`) |
 | `riesgo/infrastructure/persistence/sql-lector-senales.ts` | `riesgo` (US-07.02) | `citas`: `id`, `tenant_id`, `usuario_id`, `inicio`, `estado` (`pendiente`/`confirmada` por `::text`), `creado_en` · `cambios_cita`: `cita_id`, `tenant_id`, `tipo` (`creada`, `reagendada`), `pedido_por` (`paciente`), `ocurrido_en`, `id` · `enlaces_cita`: `cita_id`, `tenant_id`, `primera_apertura_en`. Prueba: `riesgo/integration/lector-senales.integration.spec.ts` |
+| `horario/infrastructure/persistence/sql-lector-citas-vigentes.ts` | `horario` (ADR-18) | `citas`: `id` (solo para ordenar), `tenant_id`, `usuario_id`, `inicio`, `duracion_min`, `estado` (`pendiente`/`confirmada` por `::text`), para contar las citas que quedan fuera del horario recién guardado. Prueba: `horario/integration/horario-persistencia.integration.spec.ts` |
 
 - **Lo que lee `riesgo` depende del orden de la bitácora** (`max(ocurrido_en)` de `creada|reagendada` es la reserva):
   `clock_timestamp()` (DT-47) es parte del contrato. Un tipo de cambio nuevo, renombrar `pedido_por` o cambiar el
