@@ -4,8 +4,9 @@
 
 **Historia:** US-12, pedida por el usuario el 2026-12-23
 **Estado:** ✅ **en producción desde el 2026-12-23** (backend `18c25a3`, [PR #31](https://github.com/Citia-solutions/citia-backend/pull/31);
-frontend `42953f7`, citia-frontend#27), sin verificar allí · 🔶 **copiar una semana a las siguientes** (2026-12-24):
-en `develop` desde el 2026-12-25, sin release
+frontend `42953f7`, citia-frontend#27), sin verificar allí · ✅ **copiar una semana a las siguientes**:
+en producción desde el 2026-12-25 (backend `6466213`, [PR #32](https://github.com/Citia-solutions/citia-backend/pull/32);
+frontend `0b85db7`, citia-frontend#28); allí solo se comprobó que la ruta y el botón están publicados
 **Pruebas:** (2026-12-23, corrida completa de la rama) **3166** unitarios (168 suites) y **419** de integración
 (23 suites) en verde contra Postgres local, con lint y build limpios. Probado en el navegador contra el backend local:
 [lista](#verificación-en-local-2026-12-23). **Los e2e no se corrieron** (piden autorización del usuario): solo compilan.
