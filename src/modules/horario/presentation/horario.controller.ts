@@ -3,7 +3,10 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
+  Post,
   Put,
   Query,
   UseGuards,
@@ -20,11 +23,13 @@ import {
 } from '../application/horario-atencion.service';
 import { RangoHorarioInvalidoError } from '../application/rango-horario-invalido.error';
 import { HorarioInvalidoError } from '../domain/horario-invalido.error';
+import { CopiarSemanaDto } from './dto/copiar-semana.dto';
 import { GuardarHorarioDto, GuardarSemanaDto } from './dto/guardar-horario.dto';
 import {
   aDiasHabituales,
   aTramosDto,
   CitasFueraDto,
+  CopiaSemanaDto,
   DiaHorarioDto,
   HorarioDiasDto,
   HorarioHabitualDto,
@@ -106,6 +111,19 @@ export class HorarioController {
       );
       return { lunes, dias: dias.map(aDia), citasFuera };
     });
+  }
+
+  /** Repite la semana guardada en las siguientes, hasta `hasta` inclusive. */
+  @Post('semanas/:lunes/copiar')
+  @HttpCode(HttpStatus.OK)
+  async copiarSemana(
+    @Param() { lunes }: SemanaParamDto,
+    @Body() { hasta }: CopiarSemanaDto,
+    @CurrentUser() usuario: AuthenticatedUser,
+  ): Promise<CopiaSemanaDto & CitasFueraDto> {
+    return this.ejecutar(() =>
+      this.servicio.copiarSemana(profesional(usuario), lunes, hasta),
+    );
   }
 
   /** Reglas incumplidas → 400 con el mensaje del dominio. */

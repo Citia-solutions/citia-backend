@@ -306,6 +306,106 @@ describe('HorarioAtencionService', () => {
     });
   });
 
+  describe('copiarSemana', () => {
+    const TARDE = [t('15:00', '19:00')];
+
+    it('repite los días propios hasta la fecha, y los demás siguen el habitual', async () => {
+      // Lunes con horario propio y miércoles cerrado; el resto, habitual.
+      const origen = new HorarioAtencion(
+        semanaDe(MANANA),
+        new Map([
+          [LUNES, TARDE],
+          ['2026-09-16', []],
+        ]),
+      );
+      const copiado = new HorarioAtencion(
+        semanaDe(MANANA),
+        new Map([['2026-09-21', TARDE]]),
+      );
+      horarios.obtener
+        .mockResolvedValueOnce(origen)
+        .mockResolvedValueOnce(copiado);
+      citas.entre.mockResolvedValue([
+        cita('2026-09-21T12:00:00Z'), // lunes 09:00: fuera
+        cita('2026-09-21T18:00:00Z'), // lunes 15:00: dentro
+      ]);
+
+      // Hasta el martes 29: la última semana queda a medias.
+      const resultado = await servicio.copiarSemana(
+        PROFESIONAL,
+        LUNES,
+        '2026-09-29',
+      );
+
+      const destino = { desde: '2026-09-21', hasta: '2026-09-29' };
+      expect(resultado).toEqual({ ...destino, citasFuera: 1 });
+      expect(horarios.reemplazarFechas).toHaveBeenCalledWith(
+        'tenant-1',
+        'usuario-1',
+        destino,
+        [
+          { fecha: '2026-09-21', tramos: TARDE },
+          { fecha: '2026-09-23', tramos: [] },
+          { fecha: '2026-09-28', tramos: TARDE },
+        ],
+        TX,
+      );
+      expect(horarios.obtener.mock.calls).toEqual([
+        ['tenant-1', 'usuario-1', { desde: LUNES, hasta: DOMINGO }, TX],
+        ['tenant-1', 'usuario-1', destino, TX],
+      ]);
+      // Solo cuenta las citas de las fechas que cambió.
+      expect(citas.entre).toHaveBeenCalledWith(
+        'tenant-1',
+        'usuario-1',
+        new Date('2026-09-21T03:00:00Z'),
+        new Date('2026-09-30T03:00:00Z'),
+        TX,
+      );
+    });
+
+    it('una semana sin días propios devuelve las siguientes al habitual', async () => {
+      guardado(semanaDe(MANANA));
+
+      await servicio.copiarSemana(PROFESIONAL, LUNES, '2026-10-31');
+
+      expect(horarios.reemplazarFechas).toHaveBeenCalledWith(
+        'tenant-1',
+        'usuario-1',
+        { desde: '2026-09-21', hasta: '2026-10-31' },
+        [],
+        TX,
+      );
+    });
+
+    it('acepta 124 días; 125, no', async () => {
+      await expect(
+        servicio.copiarSemana(PROFESIONAL, LUNES, '2027-01-22'),
+      ).resolves.toMatchObject({ hasta: '2027-01-22' });
+      transacciones.run.mockClear();
+
+      await expect(
+        servicio.copiarSemana(PROFESIONAL, LUNES, '2027-01-23'),
+      ).rejects.toBeInstanceOf(RangoHorarioInvalidoError);
+      expect(transacciones.run).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['el domingo de la misma semana', LUNES, DOMINGO, 'posterior'],
+      ['una fecha anterior', LUNES, '2026-09-01', 'posterior'],
+      ['un origen que no es lunes', '2026-09-15', '2026-09-30', 'lunes'],
+      ['un origen que ya terminó', '2026-09-07', '2026-09-30', 'terminó'],
+      // El último lunes editable es el 20-sep-2027 (369 días después de hoy).
+      ['un destino más allá del tope', '2027-09-20', '2027-09-27', '370 días'],
+    ])('rechaza %s sin escribir', async (_caso, lunes, hasta, mensaje) => {
+      const intento = servicio.copiarSemana(PROFESIONAL, lunes, hasta);
+
+      await expect(intento).rejects.toBeInstanceOf(HorarioInvalidoError);
+      await expect(intento).rejects.toThrow(mensaje);
+      expect(transacciones.run).not.toHaveBeenCalled();
+    });
+  });
+
   describe('dias', () => {
     it('devuelve cada día con sus horas', async () => {
       guardado(null, [['2026-09-17', MANANA]]);

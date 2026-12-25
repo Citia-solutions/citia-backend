@@ -86,8 +86,8 @@ módulo con `useFactory` + `inject`, y los puertos son el token de inyección.
 > reducida: ficha del paciente, corrección de un cierre, citas sin cerrar; migración `1750000023000`) y US-07.02 (riesgo
 > de la cita: módulo `riesgo`, migración `1750000024000`, tarea `riesgo.evaluacion` y la variable `RIESGO_CITA_ACTIVO`,
 > prendida por defecto). `src/lectores-sql.spec.ts` vigila los lectores SQL de tablas ajenas (ADR-17, aceptado el
-> 2026-12-12). **En `develop`, sin
-> release**: US-12, horario de atención (módulo `horario`, ADR-18, migración `1750000025000`). El estado de cada fase está
+> 2026-12-12). US-12, horario
+> de atención (módulo `horario`, ADR-18, migración `1750000025000`), en producción desde el 2026-12-23. El estado de cada fase está
 > en `context/ROADMAP.md`.
 
 ### Convención: contexto por módulo (CLAUDE.md local)

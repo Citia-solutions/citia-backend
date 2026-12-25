@@ -4,7 +4,7 @@
 
 **Fecha:** 2026-12-23
 **Estado:** ✅ **Aceptado** por el usuario (2026-12-23: semanas, tramos, aviso al profesional y rama) ·
-**implementado** (`9d827e2`, `7714635`, `de26120`), en `develop`, sin release
+**implementado** (`9d827e2`, `7714635`, `de26120`), en producción desde el 2026-12-23 (`18c25a3`)
 **Relación:** es el "ADR propio" que [ADR-09 §2](ADR-09.md) dejó pendiente para el modelo de disponibilidad, pero
 **solo su primera mitad**: cuándo atiende el profesional. Descontar las horas ya ocupadas y reservar un hueco siguen
 fuera ([Q9](../PREGUNTAS-ABIERTAS.md#q9--modelo-de-disponibilidad-no-construir--solo-evaluar)) · **aplica** el criterio
@@ -46,7 +46,11 @@ agendadas no se pueden mover.
    un tramo. Sin configurar nada, nunca hay aviso.
 7. **Guardar no toca citas ni solicitudes.** La respuesta dice cuántas citas futuras vigentes quedan fuera
    (`citasFuera`), contadas en la misma transacción.
-8. **Módulo propio, `horario`.** `cita`, `solicitud` y `portal-paciente` lo importan. Él no importa a ninguno: para
+8. **Cambiar un mes es copiar una semana** (2026-12-24, pedido del usuario): se repite una semana guardada en las
+   siguientes hasta una fecha. No hay un nivel "mes" en los datos: se escriben las mismas fechas con horario propio, así
+   que el punto 1 no cambia. Un día que sigue el habitual lo sigue haciendo en las copias. Reemplaza lo que hubiera en ese
+   período, y la pantalla dice antes cuántos días son.
+9. **Módulo propio, `horario`.** `cita`, `solicitud` y `portal-paciente` lo importan. Él no importa a ninguno: para
    contar citas lee `citas` con un lector SQL declarado ([ADR-17](ADR-17.md)), y así no hay ciclo.
 
 ## Consecuencias

@@ -3,6 +3,8 @@ import { join } from 'node:path';
 import { DataSource, DataSourceOptions, EntityManager } from 'typeorm';
 
 import { typeOrmTestConfig } from '../../../../test/typeorm-test.config';
+import { TypeOrmTransactionRunner } from '../../../shared/infrastructure/typeorm-transaction-runner';
+import { HorarioAtencionService } from '../application/horario-atencion.service';
 import { SemanaHabitual } from '../domain/horario-atencion';
 import { HorarioDeFecha } from '../domain/horario-atencion.repository';
 import { SqlLectorCitasVigentes } from '../infrastructure/persistence/sql-lector-citas-vigentes';
@@ -284,6 +286,47 @@ describe('Horario de atención contra PostgreSQL (integration)', () => {
 
       // Assert — queda entero el último, sin el lunes del primero
       expect(await fechasDe(tenantA, ana)).toEqual({ '2026-12-22': MANANA });
+    });
+
+    it('copiar una semana reemplaza las siguientes y nada más allá de la fecha', async () => {
+      // Arrange — la semana del 21: lunes distinto y jueves cerrado. Después:
+      // un martes distinto que se reemplaza, y el 11 de enero, que no se toca.
+      const servicio = new HorarioAtencionService(
+        new TypeOrmTransactionRunner(base),
+        repo,
+        lector,
+        'America/Santiago',
+        () => new Date('2026-12-21T12:00:00Z'),
+      );
+      await guardarHabitual(tenantA, ana, SEMANA);
+      await reemplazar(
+        tenantA,
+        ana,
+        [
+          { fecha: '2026-12-21', tramos: DOS_TRAMOS },
+          { fecha: '2026-12-24', tramos: [] },
+          { fecha: '2026-12-29', tramos: DOS_TRAMOS },
+          { fecha: '2027-01-11', tramos: MANANA },
+        ],
+        { desde: '2026-12-21', hasta: '2027-01-17' },
+      );
+
+      // Act — hasta el miércoles 6 de enero
+      await servicio.copiarSemana(
+        { tenantId: tenantA, usuarioId: ana },
+        '2026-12-21',
+        '2027-01-06',
+      );
+
+      // Assert — el jueves 7 queda fuera de la copia
+      expect(await fechasDe(tenantA, ana)).toEqual({
+        '2026-12-21': DOS_TRAMOS,
+        '2026-12-24': [],
+        '2026-12-28': DOS_TRAMOS,
+        '2026-12-31': [],
+        '2027-01-04': DOS_TRAMOS,
+        '2027-01-11': MANANA,
+      });
     });
 
     it('si la transacción se deshace, no cambia nada', async () => {
