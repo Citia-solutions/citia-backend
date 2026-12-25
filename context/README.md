@@ -186,7 +186,7 @@ está en producción desde el 2026-10-17.
 | [US-09](Fases/us09-sin-definir.md) | ⬜ sin definir |
 | [Fase 7](Fases/fase-7-us10-perfil.md) — US-10 perfil, suscripción y soporte | ✅ **en producción (2026-11-01)** · cierre pendiente de las pruebas manuales · Q18 y Q19 respondidas (2026-11-14); `SOPORTE_CORREO_DESTINO` en production desde el 2026-11-17 · [us10](Features/us10-perfil-cuenta.md) · [ADR-15](Decisions/ADR-15.md) aceptado · [plan](US/10-perfil-cuenta.md) · *antes: cierre pendiente también de Q18/Q19; 🔶 implementada, en `develop` con el release a `main` abierto (2026-11-01); 🔶 en diseño (2026-10-31); ⬜ sin diseño* |
 | — US-11 términos del paciente (transversal: [Cumplimiento](Cumplimiento/README.md)) | ✅ **en producción (2026-11-16)** · verificada en production (2026-11-20) · [us11](Features/us11-terminos-paciente.md) · [ADR-16](Decisions/ADR-16.md) aceptado · [plan](US/11-terminos-paciente.md) |
-| — US-12 horario de atención (transversal) | 🔶 implementada, en `develop`, sin release (2026-12-23) · [us12](Features/us12-horario-atencion.md) · [ADR-18](Decisions/ADR-18.md) aceptado |
+| — US-12 horario de atención (transversal) | ✅ en producción desde el 2026-12-23, sin verificar allí · [us12](Features/us12-horario-atencion.md) · [ADR-18](Decisions/ADR-18.md) aceptado |
 
 **Entornos** ([mapa](stack-tecnologico.md#mapa-de-entornos)): `develop` → **staging** (Railway +
 `citia-staging.netlify.app`, correo simulado con `registro`) · `main` → **production** (Railway +

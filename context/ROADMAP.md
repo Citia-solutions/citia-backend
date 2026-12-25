@@ -905,7 +905,7 @@ no ve si el paciente aceptó). Los pacientes que ya existían no se rellenan: se
 | 7 | US-10 Perfil/soporte | — | ✅ **en producción (2026-11-01)** · cierre pendiente de las pruebas manuales · Q18 y Q19 respondidas (2026-11-14) · `SOPORTE_CORREO_DESTINO` en production desde el 2026-11-17 · *antes: cierre pendiente de Q18/Q19, sin `SOPORTE_CORREO_DESTINO`* · [us10](Features/us10-perfil-cuenta.md) · [ADR-15](Decisions/ADR-15.md) aceptado · [plan](US/10-perfil-cuenta.md) · *antes: 🔶 implementada, en `develop` con el release a `main` abierto (2026-11-01); 🔶 en diseño (2026-10-31); ⬜* |
 | — | US-09 | — | ⬜ pendiente |
 | — | US-11 Términos del paciente (transversal: Cumplimiento) | US-02, US-04 (`/cita`) | ✅ **en producción (2026-11-16)** · verificada en production (2026-11-20) · [ADR-16](Decisions/ADR-16.md) aceptado · [plan](US/11-terminos-paciente.md) · [us11](Features/us11-terminos-paciente.md) · *antes: 🔶 implementada en la rama, sin release (2026-11-14)* |
-| — | US-12 Horario de atención (transversal) | US-02 | 🔶 **implementada, en `develop` (2026-12-23)**, sin release · [ADR-18](Decisions/ADR-18.md) aceptado · [us12](Features/us12-horario-atencion.md) |
+| — | US-12 Horario de atención (transversal) | US-02 | ✅ **en producción desde el 2026-12-23**, sin verificar allí · 🔶 copiar una semana a las siguientes (2026-12-24), sin release · [ADR-18](Decisions/ADR-18.md) aceptado · [us12](Features/us12-horario-atencion.md) |
 
 > **Transversal (2026-10-31):** [Cumplimiento (Ley 21.719)](#cumplimiento-ley-21719--transversal) — P1 antes de la
 > primera clínica con pacientes reales, que **entró el 2026-11-11 sin el P1 hecho**, como piloto de prueba (se aborda
