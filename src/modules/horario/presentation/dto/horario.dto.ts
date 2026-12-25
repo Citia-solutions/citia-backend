@@ -35,6 +35,12 @@ export interface HorarioSemanaDto {
   dias: DiaHorarioDto[];
 }
 
+/** `POST /api/horario/semanas/:lunes/copiar`: las fechas que cambiaron. */
+export interface CopiaSemanaDto {
+  desde: string;
+  hasta: string;
+}
+
 /** `GET /api/horario/dias`. */
 export interface HorarioDiasDto {
   dias: DiaHorarioConHorasDto[];
@@ -45,7 +51,7 @@ export interface HorarioPublicoDto {
   dias: { fecha: string; horas: string[] }[];
 }
 
-/** Lo que agregan los `PUT`: citas vigentes futuras fuera del horario guardado. */
+/** Lo que agregan los `PUT` y la copia: citas vigentes futuras fuera del horario guardado. */
 export interface CitasFueraDto {
   citasFuera: number;
 }

@@ -30,6 +30,7 @@ src/modules/horario/
 | PUT | `/horario` | JWT | cuerpo `{ dias }` con los 7 → lo mismo + `citasFuera` |
 | GET | `/horario/semanas/:lunes` | JWT | `{ lunes, dias: [{ fecha, tramos, origen }] }` |
 | PUT | `/horario/semanas/:lunes` | JWT | cuerpo `{ dias: [{ fecha, tramos }] }` → lo mismo + `citasFuera` |
+| POST | `/horario/semanas/:lunes/copiar` | JWT | cuerpo `{ hasta }` → 200 `{ desde, hasta, citasFuera }` |
 | GET | `/horario/dias?desde&hasta` | JWT | `{ dias: [{ fecha, tramos, horas, origen }] }` |
 | GET | `/publico/:tenantSlug/horario?desde&hasta` | — (60/min por IP) | `{ dias: [{ fecha, horas }] }` |
 
@@ -41,6 +42,8 @@ Un tramo es `{ desde, hasta }` en `HH:mm`. Reglas incumplidas → 400 con el men
 - **`PUT` de una semana** recibe solo los días con horario propio: los que no vienen vuelven al habitual; `[]` = toda la
   semana. Un día con `tramos: []` está cerrado. Sirven (también para el `GET`) las semanas que no han terminado y que
   empiezan a lo más 370 días después de hoy.
+- **Copiar una semana** repite lo GUARDADO en las siguientes, hasta `hasta` inclusive (puede ser a mitad de semana; tope de
+  124 días), y reemplaza las fechas propias de ese período. Un día que sigue el habitual no se copia como fecha propia.
 - **Guardar nunca toca las citas.** `citasFuera` cuenta las vigentes futuras que no caben (en una semana, solo las de
   esa semana), leídas en la misma transacción, después de guardar.
 - **La vía pública nunca responde 404:** una organización que no existe responde como una sin configurar.

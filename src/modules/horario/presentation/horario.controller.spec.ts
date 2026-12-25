@@ -25,6 +25,7 @@ describe('HorarioController', () => {
     guardarHabitual: jest.Mock;
     obtenerSemana: jest.Mock;
     guardarSemana: jest.Mock;
+    copiarSemana: jest.Mock;
     dias: jest.Mock;
   };
   let controller: HorarioController;
@@ -35,6 +36,7 @@ describe('HorarioController', () => {
       guardarHabitual: jest.fn(),
       obtenerSemana: jest.fn(),
       guardarSemana: jest.fn(),
+      copiarSemana: jest.fn(),
       dias: jest.fn(),
     };
     controller = new HorarioController(servicio as never);
@@ -107,6 +109,38 @@ describe('HorarioController', () => {
     expect(servicio.guardarSemana).toHaveBeenCalledWith(DEL_TOKEN, LUNES, [
       { fecha: LUNES, tramos: MANANA },
     ]);
+  });
+
+  it('POST /horario/semanas/:lunes/copiar: del profesional del token', async () => {
+    const copia = { desde: '2026-09-21', hasta: '2026-09-30', citasFuera: 2 };
+    servicio.copiarSemana.mockResolvedValue(copia);
+
+    expect(
+      await controller.copiarSemana(
+        { lunes: LUNES },
+        { hasta: '2026-09-30' },
+        usuario,
+      ),
+    ).toEqual(copia);
+    expect(servicio.copiarSemana).toHaveBeenCalledWith(
+      DEL_TOKEN,
+      LUNES,
+      '2026-09-30',
+    );
+  });
+
+  it('copiar con una fecha inválida → 400 con su mensaje', async () => {
+    servicio.copiarSemana.mockRejectedValue(
+      new HorarioInvalidoError('Esa semana ya terminó'),
+    );
+
+    await expect(
+      controller.copiarSemana(
+        { lunes: LUNES },
+        { hasta: '2026-09-30' },
+        usuario,
+      ),
+    ).rejects.toThrow(new BadRequestException('Esa semana ya terminó'));
   });
 
   it('GET /horario/dias: con las horas de cada día', async () => {

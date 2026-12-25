@@ -3,6 +3,7 @@ import 'reflect-metadata';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 
+import { CopiarSemanaDto } from './copiar-semana.dto';
 import { GuardarHorarioDto, GuardarSemanaDto } from './guardar-horario.dto';
 import { RangoHorarioQueryDto } from './rango-horario-query.dto';
 import { SemanaParamDto } from './semana-param.dto';
@@ -90,6 +91,7 @@ describe('GuardarSemanaDto', () => {
 describe('fechas de la ruta y de la consulta', () => {
   it('acepta fechas reales', async () => {
     expect(await esValido(SemanaParamDto, { lunes: '2026-09-14' })).toBe(true);
+    expect(await esValido(CopiarSemanaDto, { hasta: '2026-09-30' })).toBe(true);
     expect(
       await esValido(RangoHorarioQueryDto, {
         desde: '2028-02-29',
@@ -107,6 +109,7 @@ describe('fechas de la ruta y de la consulta', () => {
     '',
   ])('rechaza %p', async (fecha) => {
     expect(await esValido(SemanaParamDto, { lunes: fecha })).toBe(false);
+    expect(await esValido(CopiarSemanaDto, { hasta: fecha })).toBe(false);
     expect(
       await esValido(RangoHorarioQueryDto, {
         desde: fecha,

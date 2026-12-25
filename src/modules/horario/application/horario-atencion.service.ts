@@ -51,6 +51,12 @@ export interface DiaConHoras extends DiaResuelto {
   horas: string[];
 }
 
+/** Las fechas que cambió una copia, inclusivas. */
+export interface RangoCopiado {
+  desde: string;
+  hasta: string;
+}
+
 /** Citas vigentes futuras que no caben en el horario recién guardado. */
 export interface ConCitasFuera {
   citasFuera: number;
@@ -177,6 +183,74 @@ export class HorarioAtencionService {
           horario,
           // Semana en curso: solo lo que falta. Lo que ya pasó no cuenta.
           ahora > instantes.desde ? ahora : instantes.desde,
+          instantes.hasta,
+          tx,
+        ),
+      };
+    });
+  }
+
+  /**
+   * Repite la semana GUARDADA de `lunes` en las siguientes, hasta `hasta`
+   * inclusive (puede caer a mitad de semana). Cada día queda como el suyo de
+   * esa semana: con el mismo horario propio, o siguiendo el habitual. Lo que
+   * hubiera guardado en ese período se reemplaza.
+   *
+   * @throws HorarioInvalidoError · RangoHorarioInvalidoError (→ 400), antes de
+   * abrir la transacción.
+   */
+  async copiarSemana(
+    { tenantId, usuarioId }: ProfesionalAutenticado,
+    lunes: string,
+    hasta: string,
+  ): Promise<RangoCopiado & ConCitasFuera> {
+    const domingo = this.exigirSemana(lunes);
+    if (hasta <= domingo) {
+      throw new HorarioInvalidoError(
+        'La fecha final debe ser posterior a la semana que copias',
+      );
+    }
+    this.exigirSemana(sumarDiasAFecha(hasta, -posicionEnSemana(hasta)));
+    const destino = { desde: sumarDiasAFecha(domingo, 1), hasta };
+    const fechas = fechasDelRango(destino.desde, destino.hasta);
+    const instantes = rangoDeFechasEnZona(
+      destino.desde,
+      destino.hasta,
+      this.tz,
+    );
+
+    return this.transacciones.run(async (tx) => {
+      const { porFecha } = await this.horarios.obtener(
+        tenantId,
+        usuarioId,
+        { desde: lunes, hasta: domingo },
+        tx,
+      );
+      const dias = fechas.flatMap((fecha): HorarioDeFecha[] => {
+        const tramos = porFecha.get(
+          sumarDiasAFecha(lunes, posicionEnSemana(fecha)),
+        );
+        return tramos ? [{ fecha, tramos }] : [];
+      });
+      await this.horarios.reemplazarFechas(
+        tenantId,
+        usuarioId,
+        destino,
+        dias,
+        tx,
+      );
+      const horario = await this.horarios.obtener(
+        tenantId,
+        usuarioId,
+        destino,
+        tx,
+      );
+      return {
+        ...destino,
+        citasFuera: await this.contarFuera(
+          { tenantId, usuarioId },
+          horario,
+          instantes.desde,
           instantes.hasta,
           tx,
         ),
