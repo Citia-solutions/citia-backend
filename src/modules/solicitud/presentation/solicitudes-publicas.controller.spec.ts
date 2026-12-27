@@ -1,6 +1,10 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 
+import {
+  ContadorTransacciones,
+  PublicadorEnMemoria,
+} from '../../../../test/support/in-memory-repositories';
 import { SolicitudesService } from '../application/solicitudes.service';
 import { CrearSolicitudDto } from './dto/crear-solicitud.dto';
 import { SolicitudRecibidaDto } from './dto/solicitud-recibida.dto';
@@ -37,7 +41,9 @@ describe('SolicitudesPublicasController', () => {
 
   beforeEach(() => {
     findBySlug = jest.fn().mockResolvedValue({ id: 'tenant-1', slug: SLUG });
-    guardar = jest.fn().mockResolvedValue(undefined);
+    guardar = jest.fn((s: object) =>
+      Promise.resolve({ ...s, id: 'solicitud-1', recibidaEn: new Date() }),
+    );
     ofrece = jest.fn().mockResolvedValue(true);
     const solicitudes = {
       guardar,
@@ -49,6 +55,8 @@ describe('SolicitudesPublicasController', () => {
         { findBySlug } as never,
         72,
         { ofrece },
+        new ContadorTransacciones(),
+        new PublicadorEnMemoria(),
       ),
     );
   });

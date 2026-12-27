@@ -1,3 +1,7 @@
+import {
+  ContadorTransacciones,
+  PublicadorEnMemoria,
+} from '../../../../test/support/in-memory-repositories';
 import { RutInvalidoError } from '../../../shared/domain/rut-invalido.error';
 import {
   EstadoSolicitud,
@@ -5,7 +9,10 @@ import {
 } from '../domain/solicitud-cita.entity';
 import { CrearSolicitudDto } from '../presentation/dto/crear-solicitud.dto';
 import { HoraNoOfrecidaError } from './hora-no-ofrecida.error';
-import { SolicitudesService } from './solicitudes.service';
+import {
+  SOLICITUD_CITA_RECIBIDA,
+  SolicitudesService,
+} from './solicitudes.service';
 
 describe('SolicitudesService', () => {
   let service: SolicitudesService;
@@ -25,10 +32,13 @@ describe('SolicitudesService', () => {
   };
 
   let mockHorario: { ofrece: jest.Mock };
+  let transacciones: ContadorTransacciones;
+  let eventos: PublicadorEnMemoria;
 
   const SLUG = 'clinica-demo';
   const TENANT = { id: 'tenant-1', nombre: 'Clínica Demo', slug: SLUG };
   const VENTANA_HORAS = 72;
+  const RECIBIDA_EN = new Date('2026-12-27T15:00:00.000Z');
 
   const dto: CrearSolicitudDto = {
     rut: '12.345.678-5',
@@ -43,7 +53,17 @@ describe('SolicitudesService', () => {
 
   beforeEach(() => {
     mockSolicitudRepository = {
-      guardar: jest.fn().mockResolvedValue(undefined),
+      // Como el adaptador real en un INSERT: id y recibidaEn de la base.
+      guardar: jest.fn((s: SolicitudCita) =>
+        Promise.resolve(
+          SolicitudCita.reconstituir({
+            ...s,
+            id: 'solicitud-1',
+            estado: s.estado,
+            recibidaEn: RECIBIDA_EN,
+          }),
+        ),
+      ),
       buscarAbiertaPorRut: jest.fn().mockResolvedValue(null),
       buscarPorId: jest.fn().mockResolvedValue(null),
       buscarPorIdParaActualizar: jest.fn().mockResolvedValue(null),
@@ -60,12 +80,16 @@ describe('SolicitudesService', () => {
     };
 
     mockHorario = { ofrece: jest.fn().mockResolvedValue(true) };
+    transacciones = new ContadorTransacciones();
+    eventos = new PublicadorEnMemoria();
 
     service = new SolicitudesService(
       mockSolicitudRepository,
       mockTenantRepository,
       VENTANA_HORAS,
       mockHorario,
+      transacciones,
+      eventos,
     );
   });
 
@@ -110,13 +134,52 @@ describe('SolicitudesService', () => {
       expect(primeraGuardada().consentimiento).toBe(true);
     });
 
-    it('debería seguir con UN solo INSERT y sin transacción (US-11 no lo cambia)', async () => {
+    it('debería guardar y publicar SolicitudCitaRecibida en la MISMA transacción, solo con el id (ADR-19)', async () => {
       // Act
       await service.recibir(SLUG, dto);
 
-      // Assert — `guardar` sin tx: la ruta anónima no tiene TransactionRunner
+      // Assert
+      expect(transacciones.abiertas).toBe(1);
       expect(mockSolicitudRepository.guardar).toHaveBeenCalledTimes(1);
-      expect(mockSolicitudRepository.guardar.mock.calls[0]).toHaveLength(1);
+      expect(mockSolicitudRepository.guardar).toHaveBeenCalledWith(
+        expect.any(SolicitudCita),
+        transacciones.ultimoContexto,
+      );
+      expect(SOLICITUD_CITA_RECIBIDA).toBe('SolicitudCitaRecibida');
+      expect(eventos.eventos).toEqual([
+        {
+          nombre: 'SolicitudCitaRecibida',
+          ocurridoEn: RECIBIDA_EN,
+          tenantId: TENANT.id,
+          payload: { solicitudId: 'solicitud-1' },
+        },
+      ]);
+      expect(eventos.contextos).toEqual([transacciones.ultimoContexto]);
+    });
+
+    it('debería leer la organización y la solicitud abierta ANTES de abrir la transacción', async () => {
+      // Arrange
+      const run = jest.spyOn(transacciones, 'run');
+
+      // Act
+      await service.recibir(SLUG, dto);
+
+      // Assert
+      const [apertura] = run.mock.invocationCallOrder;
+      for (const lectura of [
+        mockTenantRepository.findBySlug,
+        mockSolicitudRepository.buscarAbiertaPorRut,
+      ]) {
+        expect(lectura.mock.invocationCallOrder[0]).toBeLessThan(apertura);
+      }
+    });
+
+    it('debería propagar el error si no se puede publicar (la transacción se revierte)', async () => {
+      // Arrange
+      jest.spyOn(eventos, 'publicar').mockRejectedValue(new Error('outbox'));
+
+      // Act & Assert
+      await expect(service.recibir(SLUG, dto)).rejects.toThrow('outbox');
     });
 
     it('NO debería asignar profesional ni cita al recibirla', async () => {
@@ -135,6 +198,8 @@ describe('SolicitudesService', () => {
       // Act & Assert — no lanza: responder distinto permitiría enumerar clientes
       await expect(service.recibir('no-existe', dto)).resolves.toBeUndefined();
       expect(mockSolicitudRepository.guardar).not.toHaveBeenCalled();
+      expect(transacciones.abiertas).toBe(0);
+      expect(eventos.eventos).toEqual([]);
     });
 
     it('debería descartar en SILENCIO si ese RUT ya tiene una solicitud abierta', async () => {
@@ -157,6 +222,8 @@ describe('SolicitudesService', () => {
       // RUT es paciente de qué profesional
       await expect(service.recibir(SLUG, dto)).resolves.toBeUndefined();
       expect(mockSolicitudRepository.guardar).not.toHaveBeenCalled();
+      expect(transacciones.abiertas).toBe(0);
+      expect(eventos.eventos).toEqual([]);
     });
 
     it('debería acotar la búsqueda de duplicados a la ventana configurada', async () => {
@@ -185,6 +252,8 @@ describe('SolicitudesService', () => {
 
       expect(mockTenantRepository.findBySlug).not.toHaveBeenCalled();
       expect(mockSolicitudRepository.guardar).not.toHaveBeenCalled();
+      expect(transacciones.abiertas).toBe(0);
+      expect(eventos.eventos).toEqual([]);
     });
 
     it('debería rechazar un RUT mal escrito que normalizado sería otro RUT válido', async () => {
@@ -203,6 +272,8 @@ describe('SolicitudesService', () => {
         mockSolicitudRepository.buscarAbiertaPorRut,
       ).not.toHaveBeenCalled();
       expect(mockSolicitudRepository.guardar).not.toHaveBeenCalled();
+      expect(transacciones.abiertas).toBe(0);
+      expect(eventos.eventos).toEqual([]);
     });
 
     it.each(['12345678-5', '123456785'])(
@@ -255,6 +326,8 @@ describe('SolicitudesService', () => {
         mockSolicitudRepository.buscarAbiertaPorRut,
       ).not.toHaveBeenCalled();
       expect(mockSolicitudRepository.guardar).not.toHaveBeenCalled();
+      expect(transacciones.abiertas).toBe(0);
+      expect(eventos.eventos).toEqual([]);
     });
 
     it('debería revisar primero el RUT', async () => {
