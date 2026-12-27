@@ -24,19 +24,24 @@ export interface ResumenAlertas {
   noLeidas: number;
   /** `ocurridaEn` de la alerta más reciente, leída o no; `null` sin alertas. */
   ultimaEn: Date | null;
+  /**
+   * `ocurridaEn` de la más reciente SIN LEER de `TIPOS_CON_AVISO`; `null` si no
+   * hay. Es lo que mira el frontend para sonar.
+   */
+  ultimoAvisoEn: Date | null;
 }
 
 /** Puerto de la tabla `alertas` (ADR-19). */
 export abstract class AlertaRepository {
   /**
    * Inserta las alertas; las que ya existen se ignoran sin error (mismo
-   * usuario y evento, o la misma cita y hora en riesgo alto). Devuelve cuántas
-   * creó. `tx` obligatorio: es la transacción del despachador del outbox.
+   * usuario y evento, o la misma cita y hora en riesgo alto). Devuelve los ids
+   * de las que creó en esta llamada. `tx` obligatorio: es la transacción del despachador del outbox.
    */
   abstract crear(
     alertas: readonly NuevaAlerta[],
     tx: TransactionContext,
-  ): Promise<number>;
+  ): Promise<string[]>;
 
   /** Orden: `ocurridaEn` descendente y, a igualdad, `id` descendente. */
   abstract listar(de: Destinatario, filtro: FiltroAlertas): Promise<Alerta[]>;

@@ -135,7 +135,7 @@ describe('Alertas contra PostgreSQL (integration)', () => {
   const riesgoAlto = (cambios: Partial<NuevaAlerta> = {}): NuevaAlerta =>
     alerta({ tipo: TipoAlerta.CITA_RIESGO_ALTO, ...cambios });
 
-  const crear = (...alertas: NuevaAlerta[]): Promise<number> =>
+  const crear = (...alertas: NuevaAlerta[]): Promise<string[]> =>
     base.transaction((tx: EntityManager) => repo.crear(alertas, tx));
 
   const historial = (
@@ -182,7 +182,8 @@ describe('Alertas contra PostgreSQL (integration)', () => {
   afterEach(() => jest.restoreAllMocks());
 
   beforeEach(async () => {
-    await base.query('TRUNCATE alertas');
+    // CASCADE: `alertas_envios` la referencia.
+    await base.query('TRUNCATE alertas CASCADE');
   });
 
   describe('crear', () => {
@@ -199,17 +200,16 @@ describe('Alertas contra PostgreSQL (integration)', () => {
       const creadas = await crear(completa, minima);
 
       // Assert
-      expect(creadas).toBe(2);
-      expect(await historial(ana)).toEqual([
-        { ...completa, id: expect.any(String) as string },
-        { ...minima, id: expect.any(String) as string },
-      ]);
+      const [deCompleta, deMinima] = await historial(ana);
+      expect(deCompleta).toEqual({ ...completa, id: deCompleta.id });
+      expect(deMinima).toEqual({ ...minima, id: deMinima.id });
+      expect([...creadas].sort()).toEqual([deCompleta.id, deMinima.id].sort());
     });
 
     it('ignora el hecho repetido, en otra entrega y en la misma lista', async () => {
       // Arrange
       const primera = alerta();
-      await crear(primera);
+      const [idPrimera] = await crear(primera);
       const nueva = alerta();
 
       // Act — el repetido trae otra fecha: no pisa lo guardado
@@ -220,9 +220,12 @@ describe('Alertas contra PostgreSQL (integration)', () => {
       );
 
       // Assert
-      expect(creadas).toBe(1);
+      // y solo se devuelve la que se creó ahora
+      expect(creadas).toHaveLength(1);
       const filas = await historial(ana);
-      expect(filas).toHaveLength(2);
+      expect(filas.map((f) => f.id).sort()).toEqual(
+        [idPrimera, ...creadas].sort(),
+      );
       expect(filas.every((f) => +f.ocurridaEn === +OCURRIDA)).toBe(true);
     });
 
@@ -234,7 +237,7 @@ describe('Alertas contra PostgreSQL (integration)', () => {
         deSolicitud({ ...beto, eventoId }),
       );
 
-      expect(creadas).toBe(2);
+      expect(creadas).toHaveLength(2);
       expect(await historial(ana)).toHaveLength(1);
       expect(await historial(beto)).toHaveLength(1);
     });
@@ -250,8 +253,8 @@ describe('Alertas contra PostgreSQL (integration)', () => {
       );
 
       // Assert — la única es solo del riesgo alto: dos cancelaciones caben
-      expect([mismaHora, otraHora]).toEqual([0, 1]);
-      expect(await crear(alerta(), alerta())).toBe(2);
+      expect([mismaHora.length, otraHora.length]).toEqual([0, 1]);
+      expect(await crear(alerta(), alerta())).toHaveLength(2);
     });
 
     it('se deshace con la transacción de quien llama', async () => {
@@ -315,7 +318,11 @@ describe('Alertas contra PostgreSQL (integration)', () => {
 
   describe('resumen', () => {
     it('sin alertas: cero y null', async () => {
-      expect(await repo.resumen(ana)).toEqual({ noLeidas: 0, ultimaEn: null });
+      expect(await repo.resumen(ana)).toEqual({
+        noLeidas: 0,
+        ultimaEn: null,
+        ultimoAvisoEn: null,
+      });
     });
 
     it('cuenta las no leídas; ultimaEn es la más reciente, aunque esté leída', async () => {
@@ -328,7 +335,42 @@ describe('Alertas contra PostgreSQL (integration)', () => {
       expect(await repo.resumen(ana)).toEqual({
         noLeidas: 2,
         ultimaEn: minutosDespues(5),
+        ultimoAvisoEn: OCURRIDA,
       });
+    });
+
+    it.each([
+      TipoAlerta.CITA_CANCELADA,
+      TipoAlerta.OTRA_HORA_SOLICITADA,
+      TipoAlerta.SOLICITUD_RECIBIDA,
+    ])('ultimoAvisoEn: %s sin leer cuenta', async (tipo) => {
+      await crear(alerta({ tipo, solicitudId: solicitudA }));
+
+      expect((await repo.resumen(ana)).ultimoAvisoEn).toEqual(OCURRIDA);
+    });
+
+    it('ultimoAvisoEn: ni una confirmación, ni un riesgo, ni una leída', async () => {
+      // Arrange — las tres son más recientes que la única que cuenta
+      await crear(
+        alerta(),
+        alerta({
+          tipo: TipoAlerta.CITA_CONFIRMADA,
+          ocurridaEn: minutosDespues(1),
+        }),
+        riesgoAlto({ ocurridaEn: minutosDespues(2) }),
+        deSolicitud({ ocurridaEn: minutosDespues(3), leidaEn: LEIDA }),
+      );
+
+      // Act & Assert
+      expect(await repo.resumen(ana)).toEqual({
+        noLeidas: 3,
+        ultimaEn: minutosDespues(3),
+        ultimoAvisoEn: OCURRIDA,
+      });
+
+      // Leída la que contaba, no queda ninguna
+      await repo.marcarLeidasHasta(ana, OCURRIDA, LEIDA);
+      expect((await repo.resumen(ana)).ultimoAvisoEn).toBeNull();
     });
   });
 
@@ -448,6 +490,7 @@ describe('Alertas contra PostgreSQL (integration)', () => {
         expect(await repo.resumen(intruso)).toEqual({
           noLeidas: 0,
           ultimaEn: null,
+          ultimoAvisoEn: null,
         });
       }
       expect(await noLeidas(ana)).toBe(1);
@@ -521,7 +564,7 @@ describe('Alertas contra PostgreSQL (integration)', () => {
       const enTx = jest.spyOn(tx, 'query');
       const sinTx = jest.spyOn(base.manager, 'query');
 
-      expect(await repo.crear([], tx)).toBe(0);
+      expect(await repo.crear([], tx)).toEqual([]);
       await repo.marcarLeidas(ana, [], LEIDA);
       expect((await lector.nombresPorCita(ana.tenantId, [])).size).toBe(0);
       expect((await lector.nombresPorSolicitud(ana.tenantId, [])).size).toBe(0);
@@ -571,6 +614,33 @@ describe('Alertas contra PostgreSQL (integration)', () => {
           false,
         );
       });
+    });
+
+    it('sesionesValidasDesde: null sin corte; el corte, solo en su organización', async () => {
+      // Arrange
+      const corte = new Date('2026-12-20T10:00:00.123Z');
+      const de = await insertarUsuario(ana.tenantId, 'corte@alertas.cl');
+      const desde = (tenantId: string) =>
+        lector.sesionesValidasDesde(tenantId, de.usuarioId);
+      try {
+        expect(await desde(de.tenantId)).toBeNull();
+
+        // Act & Assert — con tx, lo que ve esa transacción; sin tx, lo confirmado
+        await base.transaction(async (tx: EntityManager) => {
+          await tx.query(
+            'UPDATE usuarios SET sesiones_validas_desde = $1 WHERE id = $2',
+            [corte, de.usuarioId],
+          );
+          expect(
+            await lector.sesionesValidasDesde(de.tenantId, de.usuarioId, tx),
+          ).toEqual(corte);
+          expect(await desde(de.tenantId)).toBeNull();
+        });
+        expect(await desde(de.tenantId)).toEqual(corte);
+        expect(await desde(carla.tenantId)).toBeNull();
+      } finally {
+        await base.query('DELETE FROM usuarios WHERE id = $1', [de.usuarioId]);
+      }
     });
 
     it('nombres por cita y por solicitud: las ajenas y las inexistentes no aparecen', async () => {

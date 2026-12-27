@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource } from 'typeorm';
+import { DataSource, EntityManager } from 'typeorm';
 
 import { TransactionContext } from '../../../../shared/application/transaction-runner';
 import { EstadoSolicitud } from '../../../solicitud/domain/solicitud-cita.entity';
@@ -61,6 +61,25 @@ export class SqlLectorAlertas extends LectorAlertas {
       ),
     );
     return filas.length > 0;
+  }
+
+  async sesionesValidasDesde(
+    tenantId: string,
+    usuarioId: string,
+    tx?: TransactionContext,
+  ): Promise<Date | null> {
+    const manager =
+      (tx as EntityManager | undefined) ?? this.dataSource.manager;
+    const [fila] = filasDe<{ desde: Date | null }>(
+      await manager.query(
+        `SELECT u."sesiones_validas_desde" AS "desde"
+           FROM "usuarios" AS u
+          WHERE u."id" = $1
+            AND u."tenant_id" = $2`,
+        [usuarioId, tenantId],
+      ),
+    );
+    return fila?.desde ?? null;
   }
 
   async nombresPorCita(

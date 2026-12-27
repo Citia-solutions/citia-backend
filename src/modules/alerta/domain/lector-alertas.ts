@@ -18,6 +18,16 @@ export abstract class LectorAlertas {
     tx: TransactionContext,
   ): Promise<boolean>;
 
+  /**
+   * Desde cuándo valen las sesiones del usuario (ADR-15 §5); `null` sin corte.
+   * Con `tx`, dentro de esa transacción.
+   */
+  abstract sesionesValidasDesde(
+    tenantId: string,
+    usuarioId: string,
+    tx?: TransactionContext,
+  ): Promise<Date | null>;
+
   /** Nombre del paciente de cada cita. Las que no existen no aparecen. */
   abstract nombresPorCita(
     tenantId: string,
