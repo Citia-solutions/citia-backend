@@ -201,6 +201,9 @@ async function limpiarDatosDemo(
     // recordatorios → citas y configuraciones_recordatorio → usuarios/tenants
     // también (ADR-13). enlaces_cita → citas (Fase 3). `supresiones_correo`
     // es global: no se toca.
+    // alertas → citas, solicitudes_cita, usuarios y tenants (ADR-19, FK
+    // RESTRICT): antes que todas. SQL directo, como mensajes_soporte.
+    await m.query('DELETE FROM "alertas" WHERE "tenant_id" = $1', [tenantId]);
     await m.delete(RecordatorioOrmEntity, { tenantId });
     await m.delete(ConfiguracionRecordatorioOrmEntity, { tenantId });
     await m.delete(CambioCitaOrmEntity, { tenantId });

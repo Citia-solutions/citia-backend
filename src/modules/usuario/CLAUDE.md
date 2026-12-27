@@ -119,6 +119,10 @@ controller tras el 200; nunca las contraseñas ni el token. Sin correo de aviso 
 - Errores: el service lanza `EmailYaRegistradoError` (dominio puro, `domain/exceptions/`); el controller la mapea a `ConflictException` HTTP 409.
 - Unicidad compuesta: `(tenantId, email)` — un email puede existir en distintos tenants.
 - FK `tenant_id` referencia tabla `tenants`.
+- **Leen `usuarios` con SQL, sin importar el módulo** (ADR-17, inventario en `src/lectores-sql.spec.ts`): `recordatorio`
+  (`sql-lector-citas.ts`) y `portal-paciente` (`sql-lector-nombres-cita.ts`), el `nombre_completo`; `alerta`
+  (`sql-lector-alertas.ts`, ADR-19), los `id` de la organización: una solicitud nueva avisa a **todos** sus usuarios. Si
+  algún día un usuario se puede desactivar, esa consulta tiene que excluirlo.
 
 ## Campos de UsuarioOrmEntity
 
