@@ -59,7 +59,7 @@
 
 ## Features, planes y commits
 
-- **Plan:** [US-05](../US/05-alertas-profesional.md). Entrega 1a: filas 190 a 196 de la [TRAZABILIDAD](../TRAZABILIDAD.md).
+- **Plan:** [US-05](../US/05-alertas-profesional.md). Entrega 1a: filas 190 a 197 de la [TRAZABILIDAD](../TRAZABILIDAD.md).
 - **Feature:** [us05-alertas](../Features/us05-alertas.md).
 
 ---

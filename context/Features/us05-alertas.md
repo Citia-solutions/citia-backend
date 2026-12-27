@@ -10,7 +10,7 @@ citia-frontend#29), **sin merge ni release**. Faltan las entregas 1b, 2, 3a y 3b
 suites), con lint y tipos limpios. Los e2e se corrieron con autorización del usuario. Uno falló en la corrida completa y
 pasó tras corregir la prueba: `riesgo-citas` exigía que su migración fuera la última, y ya no lo era desde US-12
 **Commits:** `ef3dbe3` (hechos de `solicitud`), `a686cc1` (persistencia), `a49fe85` (campana), `0c89bc2` y `da513ae`
-(tests); en citia-frontend, `2c1e8b6` y `17b43f6` · filas 190 a 196 de la [TRAZABILIDAD](../TRAZABILIDAD.md)
+(tests); en citia-frontend, `2c1e8b6` y `17b43f6` · filas 190 a 197 de la [TRAZABILIDAD](../TRAZABILIDAD.md)
 
 ---
 
