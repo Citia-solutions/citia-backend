@@ -15,7 +15,8 @@ Orden cronológico (más antiguo arriba).
 primero es el principal. *(Columna agregada el 2026-09-30; `F5` y `F7`, el 2026-11-01. Las Fases 4 y 6 no tienen
 commits propios todavía. 2026-11-14: los commits de US-11 llevan `—`, porque la historia es transversal, de
 [Cumplimiento](Cumplimiento/README.md). 2026-12-02: `F6` se estrena con la rama `feature/fase6-ficha-riesgo` (filas 161–170); los
-commits de US-07.02 de esa rama llevan `F5`. La Fase 4 sigue sin commits propios.)*
+commits de US-07.02 de esa rama llevan `F5`. 2026-12-27: `F4` = [Fase 4 — US-05](Fases/fase-4-us05-alertas.md) se estrena con la rama
+`feature/us05-campana` (filas 190 en adelante).)*
 
 **Ramas.** Git Flow: `develop` es la integración y se despliega en **staging**; `main` se despliega en
 **production**. Desde la fila 75, `main` comparte historia con `develop` y recibe los releases. Los merges
@@ -215,6 +216,14 @@ tipo `merge`), y la Fase 7 llegó a `develop` por fast-forward, sin PR ni commit
 | 187 | citia-frontend `9d133a1` docs(context): copiar una semana del horario a las siguientes (US-12) | 2026-12-25 | docs (front) | en ese repo, `context/Features/horario-atencion.md` y su índice | — |
 | 188 | `06a703b` docs(context): US-12 en producción y copia de una semana a las siguientes | 2026-12-25 | docs | [ADR-18](Decisions/ADR-18.md), [us12-horario-atencion](Features/us12-horario-atencion.md), ROADMAP, índices y `CLAUDE.md` raíz | — |
 | 189 | `39883d2` docs(trazabilidad): filas 184 a 188 · `6466213` merge a `main` ([PR #32](https://github.com/Citia-solutions/citia-backend/pull/32)) · citia-frontend `0b85db7` (citia-frontend#28) | 2026-12-25 | release | [us12-horario-atencion](Features/us12-horario-atencion.md) · [ADR-18](Decisions/ADR-18.md), punto 8: copiar una semana a las siguientes, en producción | — |
+| 190 | `ef3dbe3` feat(solicitud): publicar cuando llega o se cierra una solicitud | 2026-12-27 | feat | [ADR-19](Decisions/ADR-19.md), §3 · [us05-alertas](Features/us05-alertas.md) · [DT-32](Deudas/DT-32.md) | F4 |
+| 191 | `a686cc1` feat(alerta): tabla de alertas y su persistencia | 2026-12-27 | feat | [ADR-19](Decisions/ADR-19.md) · [us05-alertas](Features/us05-alertas.md) · [ADR-17](Decisions/ADR-17.md) (lector SQL nuevo) | F4 |
+| 192 | `a49fe85` feat(alerta): campana del profesional (US-05, entrega 1a) | 2026-12-27 | feat | [us05-alertas](Features/us05-alertas.md) · [plan de US-05](US/05-alertas-profesional.md) · `src/modules/alerta/CLAUDE.md` | F4 |
+| 193 | `0c89bc2` test(alerta): e2e de la campana y su registro en el planificador | 2026-12-27 | test | [us05-alertas](Features/us05-alertas.md) | F4 |
+| 194 | `da513ae` test(riesgo): no exigir que su migración sea la última | 2026-12-27 | test | [us05-alertas](Features/us05-alertas.md) (Pruebas) | F5 |
+| 195 | citia-frontend `2c1e8b6` refactor(panel): recarga silenciosa de las listas | 2026-12-27 | refactor (front) | en ese repo, `context/Features/alertas.md` | F4 |
+| 196 | citia-frontend `17b43f6` feat(alertas): campana, historial y enlace directo a una cita (US-05, entrega 1a) | 2026-12-27 | feat (front) | en ese repo, `context/Features/alertas.md` | F4 |
+| 197 | `b510d3e` docs(context): alertas al profesional (US-05), ADR-19, plan y entrega 1a | 2026-12-27 | docs | [ADR-19](Decisions/ADR-19.md), [plan de US-05](US/05-alertas-profesional.md), [us05-alertas](Features/us05-alertas.md), [Fase 4](Fases/fase-4-us05-alertas.md), ROADMAP, índices, notas en ADR-12, ADR-14 y seis deudas, y `CLAUDE.md` raíz | F4 |
 
 > **Nota commit 31.** `core.autocrlf=true` marcaba ~32 archivos como modificados con contenido
 > idéntico, ensuciando `git status` y los diffs de cada PR. `.gitattributes` fija LF para repo y

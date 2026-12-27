@@ -311,9 +311,14 @@ describe('Bandeja de solicitudes /api/solicitudes (e2e sin BD)', () => {
         {
           provide: SolicitudesService,
           useFactory: () =>
-            new SolicitudesService(solicitudRepo, tenantRepo, 72, {
-              ofrece: () => Promise.resolve(true),
-            }),
+            new SolicitudesService(
+              solicitudRepo,
+              tenantRepo,
+              72,
+              { ofrece: () => Promise.resolve(true) },
+              tx,
+              eventos,
+            ),
         },
         {
           provide: BandejaSolicitudesService,
@@ -1269,8 +1274,17 @@ describe('Bandeja de solicitudes /api/solicitudes (e2e sin BD)', () => {
           terminosVersion: '1.0',
           tipo: TipoSolicitud.NUEVA,
         });
-        // Sin transacción ni aceptación: la fila nace al aceptarla (D10)
-        expect(tx.abiertas).toBe(0);
+        // Una transacción: la solicitud y su hecho, solo con el id (ADR-19).
+        expect(tx.abiertas).toBe(1);
+        expect(eventos.eventos).toEqual([
+          expect.objectContaining({
+            nombre: 'SolicitudCitaRecibida',
+            tenantId: TENANT_A,
+            payload: { solicitudId: guardada?.id },
+          }),
+        ]);
+        expect(eventos.contextos).toEqual([tx.ultimoContexto]);
+        // Sin aceptación: la fila nace al aceptarla (D10)
         expect(aceptacionRepo.aceptaciones).toHaveLength(0);
       });
 

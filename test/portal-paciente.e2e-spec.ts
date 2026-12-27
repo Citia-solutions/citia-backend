@@ -684,7 +684,7 @@ describe('Portal del paciente /api/publico/cita (e2e con Postgres)', () => {
       expect(await solicitudesDe(cita, 'recibida', b)).toEqual([]);
     });
 
-    it('guarda el enlace y el dueño de la cita, y publica ReagendamientoSolicitado con solo ids y el actor paciente', async () => {
+    it('guarda el enlace y el dueño de la cita, y publica ReagendamientoSolicitado con solo ids, la hora de la cita y el actor paciente', async () => {
       // Arrange
       const enlaceId = await enlaceActivoDe(cita);
       const duenio = await usuarioDe(a);
@@ -721,6 +721,7 @@ describe('Portal del paciente /api/publico/cita (e2e con Postgres)', () => {
         citaId: cita.id,
         usuarioId: duenio,
         solicitudId,
+        inicio: cita.inicio,
         actor: { tipo: 'paciente', id: enlaceId },
       });
       // La cita no se tocó: ni bitácora ni hechos de cita por pedir otra hora

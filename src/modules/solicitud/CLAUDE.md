@@ -52,7 +52,7 @@ src/modules/solicitud/
   catálogo de `paciente` con una versión que recibe aceptaciones (`@VersionTerminosVigente()`, mensaje fijo
   `MENSAJE_VERSION_TERMINOS_NO_VIGENTE`). Los dos son 400 del `ValidationPipe`, **antes** de buscar la
   organización: el 202 sigue uniforme. La versión se guarda en `solicitudes_cita.terminos_version`
-  (`SolicitudesService.recibir` sigue con un solo `INSERT` y sin transacción).
+  (`SolicitudesService.recibir`, ver "Al recibir una `nueva`").
 - **`fecha` (YYYY-MM-DD) y `hora` (HH:mm) del formulario público (ADR-18):** opcionales, pero juntas (una sola →
   400). Con ellas, `SolicitudesService.recibir` pregunta `ConsultaHorarioService.ofrece` después del RUT y **antes** de
   buscar la organización y de la regla de la solicitud abierta; si la hora no se ofrece, `HoraNoOfrecidaError` → 409
@@ -106,9 +106,15 @@ src/modules/solicitud/
     `estado = 'aceptada'`.
 
   Cambiar esas columnas, sus valores o ese índice obliga a revisar el job G1.
-- **Tres servicios separados.** `SolicitudesService` (anónimo) solo tiene el
-  repositorio de solicitudes, tenants y la lectura del horario (`ofrece`): **no** darle `CitasService`, `PacientesService` ni
-  `TransactionRunner` (US-11 no lo cambia: la aceptación nace en la bandeja, D10). Todo lo autenticado va en `BandejaSolicitudesService`.
+- **`alerta` también la lee con SQL (ADR-19), sin importar el módulo:** `sql-lector-alertas.ts` usa `id`, `tenant_id`,
+  `estado` (`recibida`) y `nombre_paciente`. Además, `alertas.solicitud_id` tiene FK a esta tabla (`RESTRICT`).
+- **Al recibir una `nueva` (US-05, ADR-19):** `recibir` guarda la solicitud y publica
+  `SolicitudCitaRecibida` `{ solicitudId }` en la misma transacción (`ocurridoEn` = `recibidaEn`). Las lecturas van
+  antes. Un descarte silencioso (organización inexistente, solicitud ya abierta) no abre transacción ni publica, y el
+  202 es el mismo. Lo escucha `alerta`.
+- **Tres servicios separados.** `SolicitudesService` (anónimo) tiene el
+  repositorio de solicitudes, tenants, la lectura del horario (`ofrece`) y, solo para lo anterior, `TransactionRunner` y
+  `PublicadorEventos`: **no** darle `CitasService` ni `PacientesService` (la aceptación nace en la bandeja, D10). Todo lo autenticado va en `BandejaSolicitudesService`.
   `SolicitudesOtraHoraService` no abre transacciones: corre en la del portal.
 - **Aceptar/rechazar**: una transacción + `buscarPorIdParaActualizar` (FOR UPDATE);
   `asegurarResolvible` **antes** de crear/mover nada. Aceptar dos veces → 409.
@@ -128,8 +134,8 @@ src/modules/solicitud/
   profesional. Quien resuelve queda como `usuarioId`. `citaOrigen` se resuelve con UNA
   lectura por lote (`resumenesPorIds`), sin N+1.
 - **Datos sensibles**: `rut` canónico en BD, formateado en la respuesta, nunca en
-  la URL. Los eventos (`SolicitudCitaAceptada`, `SolicitudCitaRechazada`,
-  `ReagendamientoSolicitado`) llevan solo ids. No se guarda motivo de rechazo (DT-26).
+  la URL. Los eventos (`SolicitudCitaRecibida`, `SolicitudCitaAceptada`, `SolicitudCitaRechazada`,
+  `SolicitudCitaDescartada`, `ReagendamientoSolicitado`) llevan solo ids (y la hora de la cita). No se guarda motivo de rechazo (DT-26).
 - **Reagendamiento (Fase 3)**: `tipo = reagendamiento` exige `cita_origen_id`
   (CHECK); una `nueva` exige `rut` y `correo` (CHECK). Como mucho UNA de
   reagendamiento `recibida` por cita de origen (índice único parcial
@@ -151,8 +157,8 @@ src/modules/solicitud/
   correo (en blanco → `null`) y consentimiento de la FICHA del paciente; nace
   `recibida` con `usuarioId` = dueño de la cita, `citaOrigenId`, `enlaceId`; motivo
   ausente o en blanco → `''`. No toca la cita (R1). Publica `ReagendamientoSolicitado`
-  `{ citaId, usuarioId (dueño), solicitudId, actor: { tipo: 'paciente', id: enlaceId } }`
-  en el mismo tx; sin datos del paciente, preferencia, motivo ni token.
+  `{ citaId, usuarioId (dueño), solicitudId, inicio, actor: { tipo: 'paciente', id: enlaceId } }`
+  en el mismo tx (`inicio` = la hora de la cita al pedir, US-05); sin datos del paciente, preferencia, motivo ni token.
 - No valida el enlace ni las acciones permitidas: lo hace el portal, en el mismo tx.
 
 ### Suscriptor del outbox (`SuscriptorSolicitudes`, ADR-12 §4)
@@ -176,13 +182,15 @@ src/modules/solicitud/
   `citaId`, `actor.id` (si es del profesional) u `ocurridoEn` válido lanza
   `EventoSolicitudInvalidoError` (nombra el campo, nunca el valor) → reintento → carta
   muerta.
-- El descarte/atención no publica hechos propios (nadie los escucha hoy).
+- **Publica al cerrar una petición**, en el mismo tx y solo con ids (ADR-19 §3): `SolicitudCitaDescartada`
+  (`{solicitudId, citaId}`) o `SolicitudCitaAceptada` (`{solicitudId, citaId, usuarioId}`). Los escucha `alerta`.
 
 ## Tests
 
 - Unitarios junto a cada archivo (bandeja, pedir otra hora, suscriptor, DTOs —también
   `crear-solicitud.dto.spec.ts`, US-11—, adaptador con la traducción del 23505).
 - e2e sin BD: `test/solicitudes-bandeja.e2e-spec.ts` (incluye peticiones de otra hora).
-- Con Postgres: `integration/solicitudes-persistencia.integration.spec.ts` y
+- Con Postgres: `integration/solicitudes-persistencia.integration.spec.ts`,
+  `integration/solicitud-recibida-outbox.integration.spec.ts` (solicitud y hecho, juntos o ninguno) y
   `test/portal-paciente.e2e-spec.ts` (bandeja + portal + suscriptor + carrera real del
   23505).

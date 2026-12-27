@@ -56,7 +56,7 @@ implementar un ADR ya decidido) · 🟢 `resuelta en diseño` (hay ADR que la ci
 | [DT-17](DT-17.md) | Zona horaria única para toda la instalación | 🟡 baja | 🔵 aplazada | [ADR-07 §2](../Decisions/ADR-07.md) |
 | [DT-29](DT-29.md) | Funcionalidad implementada y no conectada (4 de 29 rutas sin consumidor, 2026-10-18) | 🟡 baja | abierta (mitigada) · las rutas de las Fases 2 y 3 nacieron consumidas | release 1 de US-02 |
 | [DT-31](DT-31.md) | Imports que cruzan capas por debajo del check de ADR-02 | 🟡 baja | abierta (detectada el 2026-10-04) | [ADR-02 §2](../Decisions/ADR-02.md) |
-| [DT-32](DT-32.md) | Sin orden garantizado entre los hechos de un mismo agregado | 🟡 baja | abierta (contraída en la Fase 2) | [ADR-12 §4](../Decisions/ADR-12.md) |
+| [DT-32](DT-32.md) | Sin orden garantizado entre los hechos de un mismo agregado | 🟡 baja | 🟢 **resuelta en código** (2026-12-27, entrega 1a de US-05) · se cierra con el release | [ADR-12 §4](../Decisions/ADR-12.md) |
 | [DT-33](DT-33.md) | Latencia de segundos entre el cambio y el suscriptor | 🟡 baja → media con RF-05 | abierta (contraída en la Fase 2) | [ADR-12](../Decisions/ADR-12.md) |
 | [DT-34](DT-34.md) | La carta muerta del outbox no tiene herramienta | 🟡 baja | abierta (contraída en la Fase 2) | [ADR-12 §3](../Decisions/ADR-12.md) |
 | [DT-37](DT-37.md) | Un recordatorio `enviado` puede no llegar nunca a `entregado` | 🟡 baja | abierta (contraída en la Fase 2) · webhook activo en producción desde el 2026-10-07; falta la medición de los `enviado` viejos | [ADR-13 §9–§10](../Decisions/ADR-13.md) |

@@ -59,6 +59,7 @@ describe('SuscriptorSolicitudes (outbox, Fase 3)', () => {
   const AHORA = new Date('2026-10-15T12:00:00.000Z');
 
   let repo: RepositorioDeSolicitudes;
+  let publicar: jest.Mock;
   let suscriptor: SuscriptorSolicitudes;
 
   const pedida = (
@@ -116,7 +117,8 @@ describe('SuscriptorSolicitudes (outbox, Fase 3)', () => {
 
   beforeEach(() => {
     repo = new RepositorioDeSolicitudes();
-    suscriptor = new SuscriptorSolicitudes(repo, () => AHORA);
+    publicar = jest.fn().mockResolvedValue(undefined);
+    suscriptor = new SuscriptorSolicitudes(repo, { publicar }, () => AHORA);
   });
 
   it('debería escuchar CitaCancelada, CitaAsistida, CitaNoAsistida y CitaReagendada', () => {
@@ -151,6 +153,18 @@ describe('SuscriptorSolicitudes (outbox, Fase 3)', () => {
         // El sistema la descarta: no cambia el dueño ni la cita
         expect(s.usuarioId).toBe('duenio');
         expect(s.citaId).toBeNull();
+        // Un hecho con SOLO ids, en el mismo tx (ADR-19 §3)
+        expect(publicar.mock.calls).toEqual([
+          [
+            {
+              nombre: 'SolicitudCitaDescartada',
+              ocurridoEn: AHORA,
+              tenantId: TENANT,
+              payload: { solicitudId: 'sol-1', citaId: CITA },
+            },
+            TX,
+          ],
+        ]);
       });
 
       it('debería ser idempotente: repetir el hecho no cambia nada', async () => {
@@ -163,6 +177,7 @@ describe('SuscriptorSolicitudes (outbox, Fase 3)', () => {
 
         // Assert
         expect(repo.guardadas).toHaveLength(1);
+        expect(publicar).toHaveBeenCalledTimes(1);
         expect(estadoDe()).toBe(EstadoSolicitud.DESCARTADA);
       });
 
@@ -172,6 +187,7 @@ describe('SuscriptorSolicitudes (outbox, Fase 3)', () => {
 
         // Assert
         expect(repo.guardadas).toHaveLength(0);
+        expect(publicar).not.toHaveBeenCalled();
       });
 
       it('no debería tocar la petición de otra cita ni la de otro tenant', async () => {
@@ -336,6 +352,21 @@ describe('SuscriptorSolicitudes (outbox, Fase 3)', () => {
       expect(s.usuarioId).toBe(PROFESIONAL);
       expect(s.citaId).toBe(CITA);
       expect(s.resueltaEn).toEqual(AHORA);
+      expect(publicar.mock.calls).toEqual([
+        [
+          {
+            nombre: 'SolicitudCitaAceptada',
+            ocurridoEn: AHORA,
+            tenantId: TENANT,
+            payload: {
+              solicitudId: 'sol-1',
+              citaId: CITA,
+              usuarioId: PROFESIONAL,
+            },
+          },
+          TX,
+        ],
+      ]);
     });
 
     it('debería ser idempotente (repetir el hecho no cambia nada)', async () => {
@@ -362,6 +393,7 @@ describe('SuscriptorSolicitudes (outbox, Fase 3)', () => {
 
       // Assert
       expect(repo.guardadas).toHaveLength(0);
+      expect(publicar).not.toHaveBeenCalled();
       expect(repo.filas.get('sol-1')?.usuarioId).toBe('quien-acepto');
     });
 
@@ -374,6 +406,7 @@ describe('SuscriptorSolicitudes (outbox, Fase 3)', () => {
 
       // Assert
       expect(repo.guardadas).toHaveLength(0);
+      expect(publicar).not.toHaveBeenCalled();
       expect(estadoDe()).toBe(EstadoSolicitud.RECIBIDA);
     });
 

@@ -113,6 +113,9 @@ describe('ADR-02: dependencias de domain/ y application/', () => {
         // ADR-18: módulo nuevo.
         'modules/horario/domain',
         'modules/horario/application',
+        // ADR-19 §8 (US-05): módulo nuevo.
+        'modules/alerta/domain',
+        'modules/alerta/application',
         'shared/domain',
         'shared/application',
       ]),

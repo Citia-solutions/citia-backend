@@ -370,10 +370,13 @@ describe('Riesgo de las citas (e2e) — GET /api/riesgo/citas', () => {
     expect(datos.options.database).toBe(
       process.env.TEST_DB_NAME ?? 'citia_test',
     );
-    const [ultima] = await datos.query<{ name: string }[]>(
-      'SELECT name FROM migrations ORDER BY timestamp DESC LIMIT 1',
+    // Que esté aplicada, no que sea la última: después vienen otras.
+    const aplicadas = await datos.query<{ name: string }[]>(
+      'SELECT name FROM migrations',
     );
-    expect(ultima.name).toBe('CreateEvaluacionesRiesgo1750000024000');
+    expect(aplicadas.map((m) => m.name)).toContain(
+      'CreateEvaluacionesRiesgo1750000024000',
+    );
   });
 
   describe('niveles, motivos y sugerencia', () => {
