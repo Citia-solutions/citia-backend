@@ -9,12 +9,17 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 
 import { AppModule } from '../src/app.module';
+import { EnviarPushService } from '../src/modules/alerta/application/enviar-push.service';
 import { PurgaAlertasService } from '../src/modules/alerta/application/purga-alertas.service';
 import { SuscriptorAlertas } from '../src/modules/alerta/application/suscriptor-alertas';
 import {
   CRON_PURGA_ALERTAS,
   PlanificadorAlertas,
 } from '../src/modules/alerta/infrastructure/planificacion/planificador-alertas';
+import {
+  INTERVALO_ALERTAS_PUSH,
+  PlanificadorPush,
+} from '../src/modules/alerta/infrastructure/planificacion/planificador-push';
 import { CierreGhostingService } from '../src/modules/cita/application/cierre-ghosting.service';
 import {
   CRON_CIERRE_GHOSTING,
@@ -68,6 +73,7 @@ describe('Planificador (e2e)', () => {
     let envioSoporte: jest.SpyInstance;
     let evaluacionRiesgo: jest.SpyInstance;
     let purgaAlertas: jest.SpyInstance;
+    let envioPush: jest.SpyInstance;
 
     beforeAll(async () => {
       despachar = jest.spyOn(DespachadorEventosSalida.prototype, 'despachar');
@@ -91,6 +97,8 @@ describe('Planificador (e2e)', () => {
       );
       // US-05: el job alertas.purga. Tampoco se llama con el planificador apagado.
       purgaAlertas = jest.spyOn(PurgaAlertasService.prototype, 'ejecutar');
+      // US-05: el job alertas.push. Tampoco, haya o no claves VAPID.
+      envioPush = jest.spyOn(EnviarPushService.prototype, 'ejecutar');
 
       const moduleFixture = await Test.createTestingModule({
         imports: [AppModule],
@@ -175,6 +183,18 @@ describe('Planificador (e2e)', () => {
       expect(CRON_PURGA_ALERTAS).toBe('alertas.purga');
       expect(scheduler.doesExist('cron', CRON_PURGA_ALERTAS)).toBe(false);
       expect(purgaAlertas).not.toHaveBeenCalled();
+    });
+
+    it('debería tener el job push cargado sin registrar alertas.push ni llamar a EnviarPushService.ejecutar (US-05)', () => {
+      const scheduler = app.get(SchedulerRegistry);
+
+      expect(app.get(PlanificadorPush)).toBeInstanceOf(PlanificadorPush);
+      expect(app.get(EnviarPushService)).toBeInstanceOf(EnviarPushService);
+      expect(INTERVALO_ALERTAS_PUSH).toBe('alertas.push');
+      expect(scheduler.doesExist('interval', INTERVALO_ALERTAS_PUSH)).toBe(
+        false,
+      );
+      expect(envioPush).not.toHaveBeenCalled();
     });
 
     it('debería registrar SuscriptorAlertas para los hechos que generan o resuelven alertas (US-05)', () => {
