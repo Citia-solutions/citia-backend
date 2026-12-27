@@ -19,6 +19,8 @@ export interface CitaOrigen {
   /** Dueño de la cita: la solicitud nace asignada a él. */
   usuarioId: string;
   pacienteId: string;
+  /** La hora de la cita al pedir: viaja en el hecho (ADR-19). */
+  inicio: Date;
 }
 
 /** Lo que este servicio necesita del enlace con el que se pidió. */
@@ -115,8 +117,9 @@ export class SolicitudesOtraHoraService {
 
     const guardada = await this.solicitudes.guardar(solicitud, tx);
 
-    // Mismo tx que la solicitud (ADR-12 §2). Solo ids: ni datos del
-    // paciente, ni preferencia, ni motivo, ni token (ADR-09 §3 regla 5).
+    // Mismo tx que la solicitud (ADR-12 §2). Solo ids y la hora de la cita
+    // (queda en ISO, como en los hechos de `cita`): ni datos del paciente, ni
+    // preferencia, ni motivo, ni token (ADR-09 §3 regla 5).
     await this.eventos.publicar(
       {
         nombre: REAGENDAMIENTO_SOLICITADO,
@@ -126,6 +129,7 @@ export class SolicitudesOtraHoraService {
           citaId: cita.id,
           usuarioId: cita.usuarioId,
           solicitudId: guardada.id,
+          inicio: cita.inicio,
           actor: actorDelHecho(actorPaciente(enlace.id)),
         },
       },

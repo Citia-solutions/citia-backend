@@ -87,6 +87,9 @@ src/modules/paciente/
 
 - `paciente` **no importa ningún módulo de negocio** (solo `SharedModule`). Lo importan `cita`,
   `solicitud` y `portal-paciente` (y `AppModule`): sin ciclos.
+- **Leen `pacientes` con SQL, sin importar el módulo** (ADR-17, inventario en `src/lectores-sql.spec.ts`):
+  `recordatorio` (`sql-lector-citas.ts`: `correo` y `consentimiento`) y `alerta` (`sql-lector-alertas.ts`, ADR-19:
+  `nombre`, solo al listar las alertas). Cambiar esas columnas obliga a revisarlos.
 
 ## Tests
 

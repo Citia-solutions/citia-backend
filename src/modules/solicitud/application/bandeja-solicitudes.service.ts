@@ -45,7 +45,7 @@ export interface FiltrosBandeja {
  * aceptar, rechazar. Solo la usan rutas AUTENTICADAS.
  *
  * Servicio APARTE de `SolicitudesService` a propósito: el de la ruta anónima
- * no debe ganar acceso a citas ni a transacciones. Menos superficie donde un
+ * no debe ganar acceso a citas ni a pacientes. Menos superficie donde un
  * error de cableado importa.
  *
  * La bandeja es de la ORGANIZACIÓN (ADR-09 §11.a): todo filtra por el

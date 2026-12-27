@@ -264,7 +264,9 @@ bordes.
 - **La calibración** (5.f): con las fotos, después del primer mes; meta ~1 de cada 10 citas en `alto`.
 - **US-07.04:** los términos v2.0, su texto y la revisión legal; *qué es una "hora comprometida"* (decisión 8) pasa a
   su plan.
-- **US-07.03:** sigue 🚧 y fuera de alcance.
+- **US-07.03:** sigue 🚧 y fuera de alcance. *(2026-12-27: el usuario desbloquea **solo** el aviso al profesional cuando
+  una cita pasa a `alto`, en la campana y sin nombre: [ADR-19 §7](ADR-19.md). El recordatorio extra al
+  paciente sigue bloqueado.)*
 
 ---
 

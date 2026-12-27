@@ -41,21 +41,25 @@ import { SolicitudesController } from './presentation/solicitudes.controller';
     PacienteModule,
     // Formulario público: la hora elegida tiene que ofrecerse (ADR-18).
     HorarioModule,
-    // Transacción (aceptar/rechazar con FOR UPDATE), hechos de dominio y el
-    // registro de suscriptores del outbox.
+    // Transacción (recibir, y aceptar/rechazar con FOR UPDATE), hechos de
+    // dominio y el registro de suscriptores del outbox.
     SharedModule,
   ],
   controllers: [SolicitudesPublicasController, SolicitudesController],
   providers: [
     {
-      // Ruta ANÓNIMA: solo repositorio de solicitudes, tenants y la lectura del
-      // horario. A propósito NO recibe CitasService ni TransactionRunner.
+      // Ruta ANÓNIMA: repositorio de solicitudes, tenants, la lectura del
+      // horario y, desde US-05 (ADR-19), la transacción y el publicador, solo
+      // para guardar la solicitud junto con `SolicitudCitaRecibida`. A
+      // propósito NO recibe CitasService ni PacientesService.
       provide: SolicitudesService,
       useFactory: (
         sr: SolicitudCitaRepository,
         tr: ITenantRepository,
         config: ConfigService,
         horario: ConsultaHorarioService,
+        tx: TransactionRunner,
+        eventos: PublicadorEventos,
       ) =>
         new SolicitudesService(
           sr,
@@ -64,12 +68,16 @@ import { SolicitudesController } from './presentation/solicitudes.controller';
           // configuración, mismo patrón que APP_TZ (ADR-07).
           config.get<number>('SOLICITUD_VENTANA_HORAS', 72),
           horario,
+          tx,
+          eventos,
         ),
       inject: [
         SolicitudCitaRepository,
         ITenantRepository,
         ConfigService,
         ConsultaHorarioService,
+        TransactionRunner,
+        PublicadorEventos,
       ],
     },
     {
@@ -105,9 +113,11 @@ import { SolicitudesController } from './presentation/solicitudes.controller';
       // Outbox (ADR-12 §4): descarta / atiende la petición de otra hora
       // cuando la cita de origen termina o el profesional la reagenda.
       provide: SuscriptorSolicitudes,
-      useFactory: (sr: SolicitudCitaRepository) =>
-        new SuscriptorSolicitudes(sr),
-      inject: [SolicitudCitaRepository],
+      useFactory: (
+        sr: SolicitudCitaRepository,
+        publicador: PublicadorEventos,
+      ) => new SuscriptorSolicitudes(sr, publicador),
+      inject: [SolicitudCitaRepository, PublicadorEventos],
     },
     {
       provide: SolicitudCitaRepository,

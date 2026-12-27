@@ -15,7 +15,8 @@ Orden cronológico (más antiguo arriba).
 primero es el principal. *(Columna agregada el 2026-09-30; `F5` y `F7`, el 2026-11-01. Las Fases 4 y 6 no tienen
 commits propios todavía. 2026-11-14: los commits de US-11 llevan `—`, porque la historia es transversal, de
 [Cumplimiento](Cumplimiento/README.md). 2026-12-02: `F6` se estrena con la rama `feature/fase6-ficha-riesgo` (filas 161–170); los
-commits de US-07.02 de esa rama llevan `F5`. La Fase 4 sigue sin commits propios.)*
+commits de US-07.02 de esa rama llevan `F5`. 2026-12-27: `F4` = [Fase 4 — US-05](Fases/fase-4-us05-alertas.md) se estrena con la rama
+`feature/us05-campana` (filas 190 en adelante).)*
 
 **Ramas.** Git Flow: `develop` es la integración y se despliega en **staging**; `main` se despliega en
 **production**. Desde la fila 75, `main` comparte historia con `develop` y recibe los releases. Los merges
@@ -214,6 +215,15 @@ tipo `merge`), y la Fase 7 llegó a `develop` por fast-forward, sin PR ni commit
 | 186 | citia-frontend `5dc40ec` feat(horario): copiar una semana a las siguientes | 2026-12-25 | feat (front) | [ADR-18](Decisions/ADR-18.md), punto 8 · [us12-horario-atencion](Features/us12-horario-atencion.md) · en ese repo, `context/Features/horario-atencion.md` | — |
 | 187 | citia-frontend `9d133a1` docs(context): copiar una semana del horario a las siguientes (US-12) | 2026-12-25 | docs (front) | en ese repo, `context/Features/horario-atencion.md` y su índice | — |
 | 188 | `06a703b` docs(context): US-12 en producción y copia de una semana a las siguientes | 2026-12-25 | docs | [ADR-18](Decisions/ADR-18.md), [us12-horario-atencion](Features/us12-horario-atencion.md), ROADMAP, índices y `CLAUDE.md` raíz | — |
+| 189 | `39883d2` docs(trazabilidad): filas 184 a 188 · `6466213` merge a `main` ([PR #32](https://github.com/Citia-solutions/citia-backend/pull/32)) · citia-frontend `0b85db7` (citia-frontend#28) | 2026-12-25 | release | [us12-horario-atencion](Features/us12-horario-atencion.md) · [ADR-18](Decisions/ADR-18.md), punto 8: copiar una semana a las siguientes, en producción | — |
+| 190 | `ef3dbe3` feat(solicitud): publicar cuando llega o se cierra una solicitud | 2026-12-27 | feat | [ADR-19](Decisions/ADR-19.md), §3 · [us05-alertas](Features/us05-alertas.md) · [DT-32](Deudas/DT-32.md) | F4 |
+| 191 | `a686cc1` feat(alerta): tabla de alertas y su persistencia | 2026-12-27 | feat | [ADR-19](Decisions/ADR-19.md) · [us05-alertas](Features/us05-alertas.md) · [ADR-17](Decisions/ADR-17.md) (lector SQL nuevo) | F4 |
+| 192 | `a49fe85` feat(alerta): campana del profesional (US-05, entrega 1a) | 2026-12-27 | feat | [us05-alertas](Features/us05-alertas.md) · [plan de US-05](US/05-alertas-profesional.md) · `src/modules/alerta/CLAUDE.md` | F4 |
+| 193 | `0c89bc2` test(alerta): e2e de la campana y su registro en el planificador | 2026-12-27 | test | [us05-alertas](Features/us05-alertas.md) | F4 |
+| 194 | `da513ae` test(riesgo): no exigir que su migración sea la última | 2026-12-27 | test | [us05-alertas](Features/us05-alertas.md) (Pruebas) | F5 |
+| 195 | citia-frontend `2c1e8b6` refactor(panel): recarga silenciosa de las listas | 2026-12-27 | refactor (front) | en ese repo, `context/Features/alertas.md` | F4 |
+| 196 | citia-frontend `17b43f6` feat(alertas): campana, historial y enlace directo a una cita (US-05, entrega 1a) | 2026-12-27 | feat (front) | en ese repo, `context/Features/alertas.md` | F4 |
+| 197 | `b510d3e` docs(context): alertas al profesional (US-05), ADR-19, plan y entrega 1a | 2026-12-27 | docs | [ADR-19](Decisions/ADR-19.md), [plan de US-05](US/05-alertas-profesional.md), [us05-alertas](Features/us05-alertas.md), [Fase 4](Fases/fase-4-us05-alertas.md), ROADMAP, índices, notas en ADR-12, ADR-14 y seis deudas, y `CLAUDE.md` raíz | F4 |
 
 > **Nota commit 31.** `core.autocrlf=true` marcaba ~32 archivos como modificados con contenido
 > idéntico, ensuciando `git status` y los diffs de cada PR. `.gitattributes` fija LF para repo y
@@ -495,7 +505,7 @@ tipo `merge`), y la Fase 7 llegó a `develop` por fast-forward, sin PR ni commit
 | ADR-14 | Calificación de asistencia y riesgo de la cita (Fase 5) | `3e64472` (diseño; aceptado en lo que toca a US-07.01), `1545ad7`, `f123617`, `8a7953b`, `d4aa920` (implementación de US-07.01) · `715c3f3` (a `develop`), `313a506` (a producción) · `c3e7b42`, `8c74f70` (decisiones de producto de US-07.02), `f6d0aa4` (US-07.02 y US-07.03 bloqueadas), `8304107` (nota de cumplimiento) · `33fc74c` (docs directo a `main`) · `6876a82` (cierre de US-07.01) · `b9c24e3` (enmienda del 2026-12-02), `a2bc366`, `6efc28d`, `cba39c0` (US-08: E9–E10), `9daab20`, `d461e2c`, `05669ac`, `aea5103` (US-07.02 · riesgo de la cita) · `f6592c4` (features) · `1e2b982` (a `develop`), `dddaba1` (a producción, 2026-12-04) · *antes (2026-12-02): en la rama `feature/fase6-ficha-riesgo`, sin release* |
 | ADR-15 | Cuenta del profesional: perfil, corte de sesiones, suscripción y soporte (Fase 7) | `6e597be` (diseño, aceptado, con notas de implementación), `a2058aa`, `35aec28`, `fcfeac3`, `c090105` (implementación) · `aeab86d` (verificación) · a `develop` por fast-forward, sin merge · `cd659c1` (a producción) |
 | ADR-17 | Lectores SQL de solo lectura sobre tablas de otro módulo (transversal; nace con US-07.02) | `b9c24e3` (propuesto), `9daab20` (el lector de `riesgo`), `a2bc366` (el de la ficha, sin tablas ajenas), `05669ac` (`src/lectores-sql.spec.ts`), `f6592c4` (notas de implementación) · `1e2b982` (a `develop`), `dddaba1` (a producción, 2026-12-04) · **sigue propuesto**: falta que el usuario lo acepte · *antes: sin release* |
-| ADR-18 | Horario de atención del profesional (transversal; US-12) | `9d827e2`, `7714635`, `de26120`, `9c12e87` · `18c25a3` (a producción, 2026-12-23) |
+| ADR-18 | Horario de atención del profesional (transversal; US-12) | `9d827e2`, `7714635`, `de26120`, `9c12e87` · `18c25a3` (a producción, 2026-12-23) · `6466213` (copia de semanas, 2026-12-25) |
 | ADR-16 | Términos del paciente y prueba de la aceptación (US-11, transversal) | `da812f3` (diseño, aceptado), `ee0c2b4` (plan sin preguntas), `92a1f36`, `bdeb1aa`, `894b96c` (implementación), `1d00f9e`, `fc3a83f`, `305dea5`, `66e54bc` (tests) · `dbd97a5`, `9a8c35b` (feature y resultados) · `7aaec66` (a `develop`), `8738b98` (a producción, 2026-11-16) · `31b5c3f`, `7f903b0`, `7fc4a36`, `962b946` (copia congelada de la 1.0 y su fecha) · `853802b` (en producción y verificada), su merge `9eab1ae` y su release `c2f375b` |
 
 > **ADRs en negrita** = creados en la pasada de alineación (2026-07-12) para cerrar decisiones que

@@ -19,6 +19,7 @@ describe('SolicitudesOtraHoraService (pedir otra hora, Fase 3)', () => {
     tenantId: 'tenant-1',
     usuarioId: 'duenio-cita',
     pacienteId: 'paciente-1',
+    inicio: new Date('2026-10-20T13:00:00.000Z'),
   };
   const ENLACE = { id: 'e1000000-0000-4000-8000-000000000002' };
   const RECIBIDA_EN = new Date('2026-10-15T12:00:00.000Z');
@@ -217,7 +218,7 @@ describe('SolicitudesOtraHoraService (pedir otra hora, Fase 3)', () => {
       },
     );
 
-    it('debería publicar ReagendamientoSolicitado en el tx con SOLO ids y el actor paciente (id del enlace)', async () => {
+    it('debería publicar ReagendamientoSolicitado en el tx con SOLO ids, la hora de la cita y el actor paciente (id del enlace)', async () => {
       // Act
       await service.pedir(
         CITA,
@@ -238,6 +239,7 @@ describe('SolicitudesOtraHoraService (pedir otra hora, Fase 3)', () => {
         citaId: CITA.id,
         usuarioId: 'duenio-cita',
         solicitudId: 'solicitud-nueva',
+        inicio: CITA.inicio,
         actor: { tipo: 'paciente', id: ENLACE.id },
       });
     });

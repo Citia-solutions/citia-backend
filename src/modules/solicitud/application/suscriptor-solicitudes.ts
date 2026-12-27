@@ -1,8 +1,10 @@
+import { PublicadorEventos } from '../../../shared/application/publicador-eventos';
 import {
   EventoEntregado,
   SuscriptorEventos,
 } from '../../../shared/application/suscriptor-eventos';
 import { TransactionContext } from '../../../shared/application/transaction-runner';
+import { SolicitudCita } from '../domain/solicitud-cita.entity';
 import { SolicitudCitaRepository } from '../domain/solicitud-cita.repository';
 import { EventoSolicitudInvalidoError } from './evento-solicitud-invalido.error';
 
@@ -22,6 +24,11 @@ export const HECHOS_CITA_TERMINADA: readonly string[] = [
 
 /** La cita se movió: si fue el profesional, la petición queda atendida. */
 export const CITA_REAGENDADA = 'CitaReagendada';
+
+/** Lo que publica al cerrar una petición (ADR-19 §3; los escucha `alerta`). */
+export const SOLICITUD_CITA_DESCARTADA = 'SolicitudCitaDescartada';
+/** El mismo hecho que publica la bandeja al aceptar. */
+export const SOLICITUD_CITA_ACEPTADA = 'SolicitudCitaAceptada';
 
 /**
  * Suscriptor del outbox del módulo `solicitud` (ADR-10 decisión 4, ADR-12 §4).
@@ -48,6 +55,10 @@ export const CITA_REAGENDADA = 'CitaReagendada';
  * petición que esperó el bloqueo de la cita mientras se reagendaba (el
  * paciente pedía otra hora para la hora VIEJA) sí cuenta como atendida.
  *
+ * Al cerrar una petición publica su hecho en el mismo `tx`, solo con ids:
+ * `SolicitudCitaDescartada` o `SolicitudCitaAceptada`. Así la alerta de esa
+ * petición queda leída en cualquier orden de entrega (ADR-19 §3, DT-32).
+ *
  * Cumple las cuatro reglas de ADR-12 §4: idempotente (busca solo las
  * `recibida`; repetir el hecho no encuentra ninguna), no aplica deltas (relee
  * la solicitud con `FOR UPDATE`), solo escribe en la base con el `tx`
@@ -64,6 +75,7 @@ export class SuscriptorSolicitudes extends SuscriptorEventos {
 
   constructor(
     private readonly solicitudes: SolicitudCitaRepository,
+    private readonly publicador: PublicadorEventos,
     private readonly reloj: () => Date = () => new Date(),
   ) {
     super();
@@ -103,8 +115,16 @@ export class SuscriptorSolicitudes extends SuscriptorEventos {
       );
     if (!abierta) return;
 
-    abierta.descartar(this.reloj());
+    const ahora = this.reloj();
+    abierta.descartar(ahora);
     await this.solicitudes.guardar(abierta, tx);
+    await this.publicar(
+      SOLICITUD_CITA_DESCARTADA,
+      abierta,
+      ahora,
+      { citaId },
+      tx,
+    );
   }
 
   private async atenderSiReagendoElProfesional(
@@ -137,8 +157,34 @@ export class SuscriptorSolicitudes extends SuscriptorEventos {
     // Pedida después de reagendar: la decide el profesional en la bandeja.
     if (abierta.recibidaEn.getTime() > reagendadaEn.getTime()) return;
 
-    abierta.aceptar(usuarioId, citaId, this.reloj());
+    const ahora = this.reloj();
+    abierta.aceptar(usuarioId, citaId, ahora);
     await this.solicitudes.guardar(abierta, tx);
+    await this.publicar(
+      SOLICITUD_CITA_ACEPTADA,
+      abierta,
+      ahora,
+      { citaId, usuarioId },
+      tx,
+    );
+  }
+
+  private publicar(
+    nombre: string,
+    solicitud: SolicitudCita,
+    ocurridoEn: Date,
+    ids: Record<string, string>,
+    tx: TransactionContext,
+  ): Promise<void> {
+    return this.publicador.publicar(
+      {
+        nombre,
+        ocurridoEn,
+        tenantId: solicitud.tenantId,
+        payload: { solicitudId: solicitud.id, ...ids },
+      },
+      tx,
+    );
   }
 }
 

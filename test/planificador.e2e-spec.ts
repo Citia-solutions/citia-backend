@@ -9,6 +9,12 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 
 import { AppModule } from '../src/app.module';
+import { PurgaAlertasService } from '../src/modules/alerta/application/purga-alertas.service';
+import { SuscriptorAlertas } from '../src/modules/alerta/application/suscriptor-alertas';
+import {
+  CRON_PURGA_ALERTAS,
+  PlanificadorAlertas,
+} from '../src/modules/alerta/infrastructure/planificacion/planificador-alertas';
 import { CierreGhostingService } from '../src/modules/cita/application/cierre-ghosting.service';
 import {
   CRON_CIERRE_GHOSTING,
@@ -61,6 +67,7 @@ describe('Planificador (e2e)', () => {
     let cierreGhosting: jest.SpyInstance;
     let envioSoporte: jest.SpyInstance;
     let evaluacionRiesgo: jest.SpyInstance;
+    let purgaAlertas: jest.SpyInstance;
 
     beforeAll(async () => {
       despachar = jest.spyOn(DespachadorEventosSalida.prototype, 'despachar');
@@ -82,6 +89,8 @@ describe('Planificador (e2e)', () => {
         RegistrarEvaluacionesService.prototype,
         'ejecutar',
       );
+      // US-05: el job alertas.purga. Tampoco se llama con el planificador apagado.
+      purgaAlertas = jest.spyOn(PurgaAlertasService.prototype, 'ejecutar');
 
       const moduleFixture = await Test.createTestingModule({
         imports: [AppModule],
@@ -156,6 +165,33 @@ describe('Planificador (e2e)', () => {
       expect(CRON_RIESGO).toBe('riesgo.evaluacion');
       expect(scheduler.doesExist('cron', CRON_RIESGO)).toBe(false);
       expect(evaluacionRiesgo).not.toHaveBeenCalled();
+    });
+
+    it('debería tener el job de alertas cargado sin registrar alertas.purga ni llamar a PurgaAlertasService.ejecutar (US-05)', () => {
+      const scheduler = app.get(SchedulerRegistry);
+
+      expect(app.get(PlanificadorAlertas)).toBeInstanceOf(PlanificadorAlertas);
+      expect(app.get(PurgaAlertasService)).toBeInstanceOf(PurgaAlertasService);
+      expect(CRON_PURGA_ALERTAS).toBe('alertas.purga');
+      expect(scheduler.doesExist('cron', CRON_PURGA_ALERTAS)).toBe(false);
+      expect(purgaAlertas).not.toHaveBeenCalled();
+    });
+
+    it('debería registrar SuscriptorAlertas para los hechos que generan o resuelven alertas (US-05)', () => {
+      const registro = app.get(RegistroSuscriptores);
+      const alertas = app.get(SuscriptorAlertas);
+
+      for (const hecho of [
+        'CitaConfirmada',
+        'CitaCancelada',
+        'ReagendamientoSolicitado',
+        'SolicitudCitaRecibida',
+        'SolicitudCitaAceptada',
+        'SolicitudCitaRechazada',
+        'SolicitudCitaDescartada',
+      ]) {
+        expect(registro.suscriptoresDe(hecho)).toContain(alertas);
+      }
     });
 
     it('debería registrar SuscriptorRecordatorios en el outbox al iniciar', () => {

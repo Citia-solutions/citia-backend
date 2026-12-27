@@ -335,6 +335,8 @@ describe('Corrección de un cierre contra PostgreSQL (integration)', () => {
       expect(hechos.map((h) => h.nombre)).toEqual([
         'CitaCreada',
         'CitaNoAsistida',
+        // El cierre descartó la petición de otra hora abierta (ADR-19 §3)
+        'SolicitudCitaDescartada',
         'CitaAsistida',
       ]);
       const ultimo = hechos[hechos.length - 1];
@@ -467,10 +469,14 @@ describe('Corrección de un cierre contra PostgreSQL (integration)', () => {
       expect(hechos.map((h) => h.nombre)).toEqual([
         'CitaCreada',
         'CitaNoAsistida',
+        // El cierre descartó la petición de otra hora abierta (ADR-19 §3)
+        'SolicitudCitaDescartada',
         'CitaAsistida',
         'CitaNoAsistida',
       ]);
-      expect(hechos[3].payload).toMatchObject({ estado: 'ghosting' });
+      expect(hechos[hechos.length - 1].payload).toMatchObject({
+        estado: 'ghosting',
+      });
     });
 
     it('desde una confirmada marcada No asistió por el profesional: corregir a asistio y otra vez a "No asistió" → no_asistio', async () => {
