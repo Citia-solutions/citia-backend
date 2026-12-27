@@ -285,6 +285,48 @@ describe('opciones-logger', () => {
     });
   });
 
+  it('US-05: redacta el endpoint y las claves de un dispositivo en cualquier nivel', async () => {
+    // Arrange
+    const ENDPOINT = 'https://fcm.googleapis.com/fcm/send/endpoint-secreto';
+    const P256DH = 'clave-p256dh-secreta';
+    const AUTH = 'clave-auth-secreta';
+    const { stream, lineas, texto } = memoria();
+    const app = servidor(stream, (req, res) => {
+      req.log.warn(
+        {
+          endpoint: ENDPOINT,
+          dto: { endpoint: ENDPOINT, claves: { p256dh: P256DH, auth: AUTH } },
+          envio: {
+            id: 'envio-1',
+            dispositivo: {
+              endpoint: ENDPOINT,
+              claveP256dh: P256DH,
+              claveAuth: AUTH,
+            },
+          },
+          suscripcion: { keys: { p256dh: P256DH, auth: AUTH } },
+          envioId: 'envio-1',
+        },
+        'aviso',
+      );
+      res.end();
+    });
+
+    // Act
+    await request(app).post('/api/alertas/dispositivos').expect(200);
+
+    // Assert
+    const salida = texto();
+    for (const secreto of [ENDPOINT, P256DH, AUTH]) {
+      expect(salida).not.toContain(secreto);
+    }
+    expect(lineas()[0]).toMatchObject({
+      endpoint: CENSURA,
+      dto: { endpoint: CENSURA, claves: CENSURA },
+      envioId: 'envio-1',
+    });
+  });
+
   describe('identificador por petición', () => {
     it('reutiliza un X-Request-Id entrante seguro', async () => {
       const { stream, lineas } = memoria();

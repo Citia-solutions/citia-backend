@@ -1,3 +1,5 @@
+import { createECDH } from 'node:crypto';
+
 import { OrigenCorsInvalidoError, normalizarOrigen } from './origenes-cors';
 
 /**
@@ -32,7 +34,7 @@ import { OrigenCorsInvalidoError, normalizarOrigen } from './origenes-cors';
  * de la Fase 3 §1 (E2) y §6 (enlace del paciente y límite de tasa), plan
  * US-07.01 (`CIERRE_GHOSTING_ACTIVO`, el job G1), ADR-15 §7 y plan US-10
  * (`SOPORTE_CORREO_DESTINO`), ADR-14 E11 y plan US-07.02
- * (`RIESGO_CITA_ACTIVO`).
+ * (`RIESGO_CITA_ACTIVO`), ADR-19 §4 y plan US-05 (`VAPID_*`).
  */
 
 export const ENTORNOS_EJECUCION = [
@@ -136,6 +138,16 @@ export interface Entorno {
    */
   SOPORTE_CORREO_DESTINO?: string;
 
+  /**
+   * Par de claves del web push (US-05, ADR-19 §4), en base64url, distinto por
+   * entorno. OPCIONAL en todos: las dos o ninguna. Sin ellas el push queda
+   * apagado y la campana funciona igual. La privada es un secreto.
+   */
+  VAPID_CLAVE_PUBLICA?: string;
+  VAPID_CLAVE_PRIVADA?: string;
+  /** Contacto que exige el protocolo: `mailto:` o una URL https. */
+  VAPID_CONTACTO: string;
+
   // Recordatorios (ADR-13 §3, §5, §7, §11, §15, §16)
   RECORDATORIO_ANTELACIONES_MIN: readonly number[];
   RECORDATORIO_SILENCIO_DESDE: string;
@@ -189,6 +201,8 @@ const CORREO = '[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+';
 const REMITENTE = new RegExp(`^(?:[^<>]+ <${CORREO}>|${CORREO})$`);
 // Una sola dirección, sin nombre visible, `<>` ni listas (`,` o `;`).
 const CORREO_SIMPLE = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
+/** `VAPID_CONTACTO` si no está y `FRONTEND_URL` no es https. */
+const VAPID_CONTACTO_POR_DEFECTO = 'https://citiahealth.cl';
 // Formato de `ms`/jsonwebtoken: "3600", "15m", "12h", "1d", "7 days"…
 const DURACION_JWT =
   /^\d+(\.\d+)?\s*(ms|msecs?|milliseconds?|s|secs?|seconds?|m|mins?|minutes?|h|hrs?|hours?|d|days?|w|weeks?|y|yrs?|years?)?$/i;
@@ -637,6 +651,22 @@ export function validarEntorno(
     );
   }
 
+  // Web push (US-05, ADR-19 §4). OPCIONALES a propósito, también en
+  // producción. Mal escritas, o una sola, detienen el arranque.
+  const { VAPID_CLAVE_PUBLICA, VAPID_CLAVE_PRIVADA } = leerClavesVapid(l);
+  const VAPID_CONTACTO = l.texto(
+    'VAPID_CONTACTO',
+    FRONTEND_URL.startsWith('https://')
+      ? FRONTEND_URL
+      : VAPID_CONTACTO_POR_DEFECTO,
+  );
+  if (!esContactoVapid(VAPID_CONTACTO)) {
+    l.error(
+      'VAPID_CONTACTO',
+      `debe ser mailto:correo@dominio o una URL https (recibido "${VAPID_CONTACTO}").`,
+    );
+  }
+
   // Recordatorios (ADR-13 §3, §5, §7, §11, §15, §16).
   const RECORDATORIO_ANTELACIONES_MIN = l.listaAntelaciones(
     'RECORDATORIO_ANTELACIONES_MIN',
@@ -742,6 +772,9 @@ export function validarEntorno(
     RESEND_CUOTA_MENSUAL,
     CUOTA_UMBRAL_AVISO,
     SOPORTE_CORREO_DESTINO,
+    VAPID_CLAVE_PUBLICA,
+    VAPID_CLAVE_PRIVADA,
+    VAPID_CONTACTO,
     RECORDATORIO_ANTELACIONES_MIN,
     RECORDATORIO_SILENCIO_DESDE,
     RECORDATORIO_SILENCIO_HASTA,
@@ -757,6 +790,84 @@ export function validarEntorno(
   };
 
   return { ...crudo, ...entorno };
+}
+
+/** Los bytes de un texto base64url sin relleno, o `null` si no lo es. */
+function bytesBase64Url(texto: string): Buffer | null {
+  return /^[A-Za-z0-9_-]+$/.test(texto)
+    ? Buffer.from(texto, 'base64url')
+    : null;
+}
+
+/**
+ * El par VAPID: las dos o ninguna, con formato válido y que sean un par. Los
+ * errores no muestran NINGÚN valor: alguien pudo cargarlas al revés.
+ */
+function leerClavesVapid(
+  l: LectorEntorno,
+): Pick<Entorno, 'VAPID_CLAVE_PUBLICA' | 'VAPID_CLAVE_PRIVADA'> {
+  const publica = l.valor('VAPID_CLAVE_PUBLICA');
+  const privada = l.valor('VAPID_CLAVE_PRIVADA');
+  if (publica === undefined && privada === undefined) {
+    return {};
+  }
+  if (publica === undefined || privada === undefined) {
+    const [falta, esta] =
+      publica === undefined
+        ? ['VAPID_CLAVE_PUBLICA', 'VAPID_CLAVE_PRIVADA']
+        : ['VAPID_CLAVE_PRIVADA', 'VAPID_CLAVE_PUBLICA'];
+    l.error(
+      falta,
+      `falta, y ${esta} está cargada: van las dos o ninguna (sin ninguna, el push queda apagado).`,
+    );
+    return {};
+  }
+
+  const bytesPublica = bytesBase64Url(publica);
+  const publicaValida = bytesPublica?.length === 65 && bytesPublica[0] === 0x04;
+  if (!publicaValida) {
+    l.error(
+      'VAPID_CLAVE_PUBLICA',
+      'debe ser una clave pública VAPID: 65 bytes en base64url sin relleno (valor oculto).',
+    );
+  }
+  const bytesPrivada = bytesBase64Url(privada);
+  if (bytesPrivada?.length !== 32) {
+    l.error(
+      'VAPID_CLAVE_PRIVADA',
+      'debe ser una clave privada VAPID: 32 bytes en base64url sin relleno (valor oculto).',
+    );
+    return {};
+  }
+  if (publicaValida && !esParVapid(bytesPublica, bytesPrivada)) {
+    l.error(
+      'VAPID_CLAVE_PRIVADA',
+      'no corresponde a VAPID_CLAVE_PUBLICA: genera las dos juntas (valor oculto).',
+    );
+  }
+  return { VAPID_CLAVE_PUBLICA: publica, VAPID_CLAVE_PRIVADA: privada };
+}
+
+function esParVapid(publica: Buffer, privada: Buffer): boolean {
+  try {
+    const curva = createECDH('prime256v1');
+    curva.setPrivateKey(privada);
+    return curva.getPublicKey().equals(publica);
+  } catch {
+    // 32 bytes que no son una clave de la curva (p. ej. todo ceros).
+    return false;
+  }
+}
+
+function esContactoVapid(contacto: string): boolean {
+  if (contacto.startsWith('mailto:')) {
+    return CORREO_SIMPLE.test(contacto.slice('mailto:'.length));
+  }
+  try {
+    return new URL(contacto).protocol === 'https:';
+  } catch {
+    return false;
+  }
 }
 
 function mensajeDe(e: unknown): string {

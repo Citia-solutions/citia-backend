@@ -1,3 +1,5 @@
+import { createECDH } from 'node:crypto';
+
 import { EntornoInvalidoError, validarEntorno } from './entorno';
 
 const SECRETO_FUERTE = 'x'.repeat(40);
@@ -523,6 +525,141 @@ describe('validarEntorno', () => {
       expect(
         erroresDe({ ...PRODUCCION, SOPORTE_CORREO_DESTINO: 'a@b' }),
       ).toHaveLength(1);
+    });
+  });
+
+  describe('VAPID_* (web push, US-05, ADR-19 §4)', () => {
+    const par = () => {
+      const curva = createECDH('prime256v1');
+      const publica = curva.generateKeys();
+      // Con relleno a 32 bytes: una clave corta es válida pero rara.
+      const privada = Buffer.alloc(32);
+      const crudaPrivada = curva.getPrivateKey();
+      crudaPrivada.copy(privada, 32 - crudaPrivada.length);
+      return {
+        VAPID_CLAVE_PUBLICA: publica.toString('base64url'),
+        VAPID_CLAVE_PRIVADA: privada.toString('base64url'),
+      };
+    };
+    const PAR = par();
+    const SIN_NADA = { JWT_SECRET: 'dev' };
+    const erroresCon = (extra: Record<string, unknown>) => {
+      const errores = erroresDe({ ...SIN_NADA, ...extra });
+      // Ningún error muestra una clave, tampoco la pública (pueden ir al revés).
+      for (const clave of [
+        extra.VAPID_CLAVE_PUBLICA,
+        extra.VAPID_CLAVE_PRIVADA,
+      ]) {
+        if (typeof clave === 'string' && clave.trim() !== '') {
+          expect(errores.join('\n')).not.toContain(clave);
+        }
+      }
+      return errores.map((e) => e.split(':')[0]);
+    };
+
+    it.each([
+      ['desarrollo', SIN_NADA],
+      ['test', { ...SIN_NADA, NODE_ENV: 'test' }],
+      ['producción', PRODUCCION],
+    ])(
+      'en %s, sin claves o vacías: arranca con el push apagado',
+      (_e, base) => {
+        for (const extra of [
+          {},
+          { VAPID_CLAVE_PUBLICA: '', VAPID_CLAVE_PRIVADA: '  ' },
+        ]) {
+          const e = validarEntorno({ ...base, ...extra });
+          expect(e.VAPID_CLAVE_PUBLICA).toBeUndefined();
+          expect(e.VAPID_CLAVE_PRIVADA).toBeUndefined();
+        }
+      },
+    );
+
+    it('un par válido, recortado', () => {
+      expect(
+        validarEntorno({
+          ...PRODUCCION,
+          VAPID_CLAVE_PUBLICA: ` ${PAR.VAPID_CLAVE_PUBLICA} `,
+          VAPID_CLAVE_PRIVADA: `${PAR.VAPID_CLAVE_PRIVADA}\n`,
+        }),
+      ).toMatchObject(PAR);
+    });
+
+    it('una sola: el error nombra la que falta', () => {
+      expect(
+        erroresCon({ VAPID_CLAVE_PUBLICA: PAR.VAPID_CLAVE_PUBLICA }),
+      ).toEqual(['VAPID_CLAVE_PRIVADA']);
+      expect(
+        erroresCon({
+          VAPID_CLAVE_PRIVADA: PAR.VAPID_CLAVE_PRIVADA,
+          VAPID_CLAVE_PUBLICA: ' ',
+        }),
+      ).toEqual(['VAPID_CLAVE_PUBLICA']);
+    });
+
+    it.each<[string, string]>([
+      ['corta', PAR.VAPID_CLAVE_PUBLICA.slice(0, -4)],
+      ['con relleno', `${PAR.VAPID_CLAVE_PUBLICA}=`],
+      ['en base64 común', `+/${PAR.VAPID_CLAVE_PUBLICA.slice(2)}`],
+      [
+        'de 65 bytes que no empieza con 0x04',
+        Buffer.alloc(65, 3).toString('base64url'),
+      ],
+    ])('pública %s: error', (_caso, publica) => {
+      expect(erroresCon({ ...PAR, VAPID_CLAVE_PUBLICA: publica })).toEqual([
+        'VAPID_CLAVE_PUBLICA',
+      ]);
+    });
+
+    it.each<[string, string]>([
+      ['corta', PAR.VAPID_CLAVE_PRIVADA.slice(0, -4)],
+      ['con caracteres raros', `${PAR.VAPID_CLAVE_PRIVADA.slice(0, -1)}!`],
+      ['de otro par', par().VAPID_CLAVE_PRIVADA],
+      ['fuera de la curva', Buffer.alloc(32).toString('base64url')],
+    ])('privada %s: error', (_caso, privada) => {
+      expect(erroresCon({ ...PAR, VAPID_CLAVE_PRIVADA: privada })).toEqual([
+        'VAPID_CLAVE_PRIVADA',
+      ]);
+    });
+
+    it('cargadas al revés: un error por cada una', () => {
+      expect(
+        erroresCon({
+          VAPID_CLAVE_PUBLICA: PAR.VAPID_CLAVE_PRIVADA,
+          VAPID_CLAVE_PRIVADA: PAR.VAPID_CLAVE_PUBLICA,
+        }),
+      ).toEqual(['VAPID_CLAVE_PUBLICA', 'VAPID_CLAVE_PRIVADA']);
+    });
+
+    it('contacto por defecto: FRONTEND_URL si es https; si no, el sitio de Citia', () => {
+      expect(validarEntorno(PRODUCCION).VAPID_CONTACTO).toBe(
+        'https://app.citia.cl',
+      );
+      expect(validarEntorno(SIN_NADA).VAPID_CONTACTO).toBe(
+        'https://citiahealth.cl',
+      );
+    });
+
+    it.each(['mailto:soporte@citiahealth.cl', 'https://citiahealth.cl/ayuda'])(
+      'contacto %s',
+      (contacto) => {
+        expect(
+          validarEntorno({ ...SIN_NADA, VAPID_CONTACTO: contacto })
+            .VAPID_CONTACTO,
+        ).toBe(contacto);
+      },
+    );
+
+    it.each([
+      'soporte@citiahealth.cl',
+      'mailto:soporte',
+      'mailto: soporte@citiahealth.cl',
+      'http://citiahealth.cl',
+      'citiahealth.cl',
+    ])('contacto inválido (%s): error', (contacto) => {
+      expect(erroresCon({ VAPID_CONTACTO: contacto })).toEqual([
+        'VAPID_CONTACTO',
+      ]);
     });
   });
 

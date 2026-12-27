@@ -173,6 +173,7 @@ describe('opciones-limite-tasa', () => {
         'portalPorEnlace',
         'cambioContrasena',
         'soporte',
+        'acusePush',
       ]);
       expect(throttler(true, 'login')).toMatchObject({
         limit: 5,
