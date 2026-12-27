@@ -96,6 +96,10 @@ Cada destinatario tiene su propia fila, con su propia marca de leída.
 - **Cambiar la contraseña corta los demás dispositivos** (AA): solo se envía a los verificados después de
   `usuarios.sesiones_validas_desde` ([ADR-15](ADR-15.md)).
 
+- **Sonido propio con Citia a la vista** (decisión del usuario, 2026-12-27): un tono corto, con interruptor por dispositivo
+  en Mi perfil. Web push no permite elegir el sonido de la notificación, así que con la app cerrada suena el del
+  dispositivo. La pestaña y el service worker se coordinan para que no suenen los dos.
+
 ### 5. Correo de respaldo (D3, D4, D5, D6)
 
 - Sale **a los 2 minutos** y solo si se cumple todo: la alerta sigue sin leer, **ningún dispositivo acusó recibo**, la
@@ -157,7 +161,8 @@ declarados ([ADR-17](ADR-17.md)).
   app en la pantalla de inicio, un gesto del usuario y mostrar siempre una notificación.
 - [Preguntas frecuentes de push](https://web.dev/articles/push-notifications-faq) (web.dev): qué pasa con el navegador
   cerrado.
-- [`web-push`](https://github.com/web-push-libs/web-push), versión 4.0.0 en npm: la librería de envío.
+- [`web-push`](https://github.com/web-push-libs/web-push): la librería de envío. Se usa la 3.6.7, porque la 4.0.0 viene
+  solo como módulo ES (2026-12-27).
 - Reportes de WebKit [249766](https://bugs.webkit.org/show_bug.cgi?id=249766) y
   [319865](https://bugs.webkit.org/show_bug.cgi?id=319865): Safari no siempre avisa que una suscripción murió, y un
   usuario reporta avisos aceptados que no se entregaron. Son reportes, no comportamiento confirmado; motivan el acuse.

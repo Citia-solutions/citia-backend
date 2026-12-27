@@ -2,8 +2,8 @@
 
 > **Fase:** [Fase 4 — US-05](../Fases/fase-4-us05-alertas.md) · **Feature:** [us05-alertas](../Features/us05-alertas.md) · **Plan:** este documento · **Relacionado:** [ADR-19](../Decisions/ADR-19.md), [ADR-12](../Decisions/ADR-12.md), [ADR-13](../Decisions/ADR-13.md), [ADR-14](../Decisions/ADR-14.md), [ADR-17](../Decisions/ADR-17.md), [DT-43](../Deudas/DT-43.md)
 
-> **Estado (2026-12-27):** 🔶 **en implementación**: entrega **1a construida y verificada en local**, con PR a
-> `develop` ([PR #33](https://github.com/Citia-solutions/citia-backend/pull/33), citia-frontend#29), sin release ([feature](../Features/us05-alertas.md)). El usuario aprobó ese día el plan completo, con las
+> **Estado (2026-12-27):** 🔶 **en implementación**: entrega **1a en producción
+> desde el 2026-12-27** ([feature](../Features/us05-alertas.md)) y **2 construida, sin publicar**. El usuario aprobó ese día el plan completo, con las
 > decisiones D1 a D9, el canal y las marcadas **(AA)**.
 
 > Solo decisiones y orden. El porqué está en [ADR-19](../Decisions/ADR-19.md). **Este plan es el contrato.**
@@ -41,6 +41,7 @@
 | D8 | 90 días, con borrado diario | usuario |
 | D9 | Pasar a riesgo alto también genera alerta, **solo en la campana** | usuario |
 | Canal | Web push como canal principal y correo de respaldo | usuario |
+| Sonido | Con Citia **a la vista** suena un tono propio, corto, con interruptor en Mi perfil → Notificaciones. Solo los tres tipos que salen de la app. Con la app cerrada suena el del dispositivo | usuario, 2026-12-27 |
 | A1 | **(AA)** El service worker **acusa recibo**; sin acuse en 2 minutos, sale el correo | AA · ADR-19 §4 |
 | A2 | **(AA)** Responder una solicitud en la bandeja marca leídas sus alertas | AA · ADR-19 §3 |
 | A3 | **(AA)** Cambiar la contraseña deja de enviar a los demás dispositivos | AA · ADR-19 §4 |
@@ -163,10 +164,10 @@ calibra primero. La consulta es de solo lectura y **la corre el usuario**.
 ### Base de datos
 
 - **`alertas_dispositivos`**: usuario, `endpoint` (único), claves del navegador, nombre legible ("Chrome en Windows") y
-  `verificado_en`.
+  `verificado_en`. Al activar el undécimo sale el más antiguo (A5).
 - **`alertas_envios`**: la fila de trabajo. Alerta, canal (`push` o `correo`), dispositivo, estado, intentos, próximo
-  intento, último error (código) y `recibido_en`. Se borra con su alerta. Los estados siguen a `mensajes_soporte`, más
-  `omitido`.
+  intento, último error (código) y `recibido_en`. Se borra con su alerta; si se borra el dispositivo, queda sin él. Los
+  estados siguen a `mensajes_soporte`, más `omitido`.
 
 ### API
 
@@ -174,15 +175,21 @@ calibra primero. La consulta es de solo lectura y **la corre el usuario**.
 |---|---|---|
 | GET | `/alertas/dispositivos/clave` | `{ activo, clavePublica }`; `activo: false` sin claves VAPID |
 | GET | `/alertas/dispositivos` | los míos: id, nombre y fecha; nunca el `endpoint` |
-| POST | `/alertas/dispositivos` | alta o verificación; si el `endpoint` era de otro usuario, pasa a ser de este |
-| DELETE | `/alertas/dispositivos/:id` | baja |
-| POST | `/publico/push/acuse` | sin sesión, `{ envioId }`; siempre 204, con límite de tasa |
+| POST | `/alertas/dispositivos` | alta o verificación, `{ endpoint, claves: { p256dh, auth }, nombre }` → 200 `{ id, nombre, verificadoEn }`; si el `endpoint` era de otro usuario, pasa a ser de este con otro id, y los envíos pendientes del anterior no llegan. Sin claves VAPID → 409 |
+| DELETE | `/alertas/dispositivos/:id` | baja; siempre 204, también con un id ajeno |
+| POST | `/publico/push/acuse` | sin sesión, `{ envioId }`; siempre 204, con límite de tasa (60 por minuto por IP) |
+| GET | `/alertas/resumen` | suma `ultimoAvisoEn`: cuándo ocurrió la más reciente sin leer de los tres tipos que suenan |
 
 ### Envío
 
 - El suscriptor crea un envío por dispositivo **en la transacción de la alerta**. El job `alertas.push` corre cada 5 s y
   sigue el patrón de `soporte.envio`: reclama con `SKIP LOCKED`, un envío por transacción.
-- Solo a dispositivos con `verificado_en` posterior a `sesiones_validas_desde` (A3).
+- Solo a dispositivos con `verificado_en` posterior a `sesiones_validas_desde` (A3). La lista tampoco muestra los otros.
+- Antes de llamar se revisa la alerta: ya leída, dispositivo dado de baja, sesión cortada o más de 4 horas → `omitido`,
+  con su motivo.
+- Contenido: `{ v: 1, envioId, alertaId, titulo, cuerpo, url, ocurridaEn }`. `url` es una ruta interna: `/agenda?cita=<id>`
+  o `/solicitudes`.
+- Las claves del navegador se validan al activar (punto de la curva P-256): si no sirven, 400.
 
 | Respuesta del servicio push | Qué se hace |
 |---|---|
@@ -193,14 +200,15 @@ calibra primero. La consulta es de solo lectura y **la corre el usuario**.
 
 - **Logs:** solo ids y códigos. **Nunca el `endpoint`**: quien lo tiene junto a las claves puede escribirle al
   dispositivo.
-- Librería `web-push` 4.0.0, detrás de un puerto propio. Es una dependencia nueva.
+- Librería `web-push` **3.6.7**, detrás de un puerto propio. Es una dependencia nueva. No la 4.0.0, como decía este plan:
+  viene solo como módulo ES, y el backend y su Jest son CommonJS.
 
 ### Variables de entorno
 
 | Variable | Nota |
 |---|---|
 | `VAPID_CLAVE_PUBLICA`, `VAPID_CLAVE_PRIVADA` | un par **distinto por entorno**. **Lo genera y lo carga el usuario.** Las dos o ninguna |
-| `VAPID_CONTACTO` | `mailto:` o URL `https`, que exige el protocolo |
+| `VAPID_CONTACTO` | `mailto:` o URL `https`, que exige el protocolo. Opcional: sin ella se usa `FRONTEND_URL` si es `https`, y si no `https://citiahealth.cl` |
 
 Son opcionales a propósito (A7): una variable obligatoria sin cargar ya dejó production ~9 minutos abajo en la Fase 3.
 
@@ -208,6 +216,10 @@ Son opcionales a propósito (A7): una variable obligatoria sin cargar ya dejó p
 
 - `public/sw.js`: solo muestra el aviso, acusa recibo, avisa a las pestañas abiertas y abre el enlace. **No guarda nada en
   caché ni intercepta peticiones**, para no dejar a nadie con una versión vieja. Se sirve sin caché.
+- **Sonido propio:** dos notas sintetizadas (Web Audio, sin archivo). Suena cuando llega un aviso y Citia está a la vista,
+  por el push o por la consulta de 30 s, una sola vez por aviso. El service worker le pregunta a la pestaña visible si
+  sonó: si sonó, o si el sonido está apagado, muestra la notificación en silencio. Si el navegador bloqueó el audio, suena
+  la del dispositivo. El interruptor viene prendido y se guarda **en ese dispositivo**.
 - `manifest` con `id` fijo e íconos de 192 y 512 px, que hoy no existen.
 - **Mi perfil → Notificaciones** (pestaña nueva): estado de este dispositivo, *Activar*, *Desactivar* y la lista de los
   demás. Una invitación en Resumen, que se puede cerrar, lleva ahí.
@@ -215,15 +227,19 @@ Son opcionales a propósito (A7): una variable obligatoria sin cargar ya dejó p
   inicio) y navegador sin soporte.
 - *Cerrar sesión* da de baja el dispositivo **antes** de borrar el token; si falla la red, cierra igual. Un token vencido
   no da de baja nada.
-- Al entrar al panel con el push activo, se verifica el dispositivo. También después de cambiar la contraseña.
+- Al entrar al panel con el push activo, se verifica el dispositivo, con dos reintentos. Si cambió la clave del servidor, se
+  vuelve a suscribir y se borra el registro anterior. También después de cambiar la contraseña.
 
 ### Terminado cuando
 
-- [ ] **Unitarios:** la tabla de respuestas; destino fuera de la lista → 400; el contenido no trae nombre ni ids del
+- [x] **Unitarios:** la tabla de respuestas; destino fuera de la lista → 400; el contenido no trae nombre ni ids del
       paciente; una confirmación o un riesgo no crean envío.
-- [ ] **Integración:** dos jobs a la vez no envían dos veces; alta de un `endpoint` ajeno lo reasigna; contraseña cambiada
+- [x] **Integración:** dos jobs a la vez no envían dos veces; alta de un `endpoint` ajeno lo reasigna; contraseña cambiada
       deja fuera a los otros; acuse de un id inexistente → 204 sin cambios.
-- [ ] Sin claves VAPID: arranca, `activo: false` y la campana funciona.
+- [x] **Sonido:** suena una vez con Citia a la vista, sin el del dispositivo encima; apagado, no suena ninguno; una
+      confirmación no suena.
+- [x] Sin claves VAPID: arranca, `activo: false` y la campana funciona. Con pruebas unitarias.
+- [x] **E2e escritos** y corridos con autorización (2026-12-27): 541 pasan, 23 suites.
 - [ ] **Manual, con la cuenta de prueba:** Windows (Chrome y Edge), Android e **iPhone instalado**; con la app cerrada; y
       con la sesión vencida, que tras iniciar sesión abre la cita.
 

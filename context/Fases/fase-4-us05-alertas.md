@@ -7,7 +7,7 @@
 |---|---|
 | **Objetivo** | Que el profesional se entere, sin entrar a mirar la app, cuando un paciente confirma, cancela o pide otra hora, o llega una solicitud nueva. *(2026-12-27; antes: "que reciba en menos de 3 s una alerta cuando se reagenda, se cancela o llega una solicitud, y que pueda gestionarlas".)* |
 | **Entregable** | Campana con historial, web push y correo de respaldo ([plan](../US/05-alertas-profesional.md)). |
-| **Estado** | 🔶 **en curso (2026-12-27)**: [ADR-19](../Decisions/ADR-19.md) aceptado; entrega **1a (campana) construida y verificada en local**, con PR a `develop` ([PR #33](https://github.com/Citia-solutions/citia-backend/pull/33), citia-frontend#29), sin merge ni release. Faltan 1b, 2, 3a y 3b. Fuera del MVP. *(Antes: ⬜ nada propio, solo el outbox de la Fase 2.)* |
+| **Estado** | 🔶 **en curso (2026-12-27)**: [ADR-19](../Decisions/ADR-19.md) aceptado; entrega **1a (campana) en producción desde el 2026-12-27** (backend `6f20543`, [PR #34](https://github.com/Citia-solutions/citia-backend/pull/34); frontend `ae3a41b`, citia-frontend#30) y probada ahí por el usuario; entrega **2 (web push y sonido) construida, sin publicar**. Faltan 1b, 3a y 3b. Fuera del MVP. *(Antes: ⬜ nada propio, solo el outbox de la Fase 2.)* |
 | **Fechas** | decisiones y diseño: 2026-12-27 |
 | **Historia** | US-05 — [plan](../US/05-alertas-profesional.md), en cinco entregas (1a, 1b, 2, 3a y 3b). |
 | **Commits** | ninguno propio. |
@@ -59,7 +59,7 @@
 
 ## Features, planes y commits
 
-- **Plan:** [US-05](../US/05-alertas-profesional.md). Entrega 1a: filas 190 a 197 de la [TRAZABILIDAD](../TRAZABILIDAD.md).
+- **Plan:** [US-05](../US/05-alertas-profesional.md). Entrega 1a: filas 190 a 199 de la [TRAZABILIDAD](../TRAZABILIDAD.md); entrega 2: desde la 200.
 - **Feature:** [us05-alertas](../Features/us05-alertas.md).
 
 ---
