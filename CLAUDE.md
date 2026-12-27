@@ -77,9 +77,9 @@ Los `*.spec.ts` unitarios van junto a cada archivo. `domain/` y `application/` n
 TypeORM ni `class-validator` (lo comprueba `src/arquitectura.spec.ts`); los servicios se instancian en el
 módulo con `useFactory` + `inject`, y los puertos son el token de inyección.
 
-> Estado actual (2026-12-23): módulos `auth`, `cita`, `horario`, `paciente`, `portal-paciente`, `recordatorio`, `riesgo`,
+> Estado actual (2026-12-27): módulos `alerta`, `auth`, `cita`, `horario`, `paciente`, `portal-paciente`, `recordatorio`, `riesgo`,
 > `solicitud`, `soporte`, `tenant` y `usuario`, más `src/shared/` (configuración y validación del entorno,
-> logs, límite de tasa, outbox y planificador) y 26 migraciones. En producción hasta la Fase 3, US-07.01 y la
+> logs, límite de tasa, outbox y planificador) y 27 migraciones. En producción hasta la Fase 3, US-07.01 y la
 > Fase 7 (US-10, desde el 2026-11-01; cierre pendiente de las pruebas manuales) y US-11 (términos del paciente,
 > ADR-16, desde el 2026-11-16, verificada en production). **Cerradas el 2026-12-12** (en producción desde el
 > 2026-12-04, verificadas en production y con las pruebas de etapas completas; staging no se probó): la Fase 6 (US-08
@@ -87,7 +87,9 @@ módulo con `useFactory` + `inject`, y los puertos son el token de inyección.
 > de la cita: módulo `riesgo`, migración `1750000024000`, tarea `riesgo.evaluacion` y la variable `RIESGO_CITA_ACTIVO`,
 > prendida por defecto). `src/lectores-sql.spec.ts` vigila los lectores SQL de tablas ajenas (ADR-17, aceptado el
 > 2026-12-12). US-12, horario
-> de atención (módulo `horario`, ADR-18, migración `1750000025000`), en producción desde el 2026-12-23. El estado de cada fase está
+> de atención (módulo `horario`, ADR-18, migración `1750000025000`), en producción desde el 2026-12-23. **Fase 4 en curso** (US-05, alertas al
+> profesional: módulo `alerta`, ADR-19, migración `1750000026000`): la entrega 1a (campana) está en la rama
+> `feature/us05-campana` (PR #33 a `develop`), sin release. El estado de cada fase está
 > en `context/ROADMAP.md`.
 
 ### Convención: contexto por módulo (CLAUDE.md local)
@@ -97,7 +99,7 @@ Cuando un módulo crezca y tenga reglas/estructura/endpoints propios, **crea un
 existentes, convenciones locales y notas importantes. Claude lo carga
 automáticamente al trabajar en esa carpeta, dando contexto aislado y reduciendo
 tokens. No crees un CLAUDE.md para carpetas sin reglas especiales. Hoy lo tienen
-`cita`, `horario`, `paciente`, `portal-paciente`, `recordatorio`, `riesgo`, `solicitud`, `soporte` y `usuario`.
+`alerta`, `cita`, `horario`, `paciente`, `portal-paciente`, `recordatorio`, `riesgo`, `solicitud`, `soporte` y `usuario`.
 
 ## Sub-Agentes Disponibles
 

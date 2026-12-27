@@ -70,6 +70,8 @@ El **2026-12-12** el usuario cerró US-07.02 (y, con ella, US-08 de la [Fase 6](
   [DT-66](../Deudas/DT-66.md). Las observaciones de las pruebas quedan *a evaluar*, sin deuda
   ([feature](../Features/us0702-riesgo-cita.md)).
 - En la Fase 5 quedan **US-07.03** (🚧, fuera de alcance) y **US-07.04** (espera los términos v2.0): la fase sigue 🔶.
+  *(2026-12-27: el aviso al profesional de US-07.03 pasa a la [Fase 4](fase-4-us05-alertas.md), entrega 1b; el resto
+  sigue 🚧.)*
 
 ---
 
