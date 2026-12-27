@@ -180,13 +180,19 @@ describe('AlertasService (US-05)', () => {
     });
   });
 
-  it('resumen: cuántas sin leer y la fecha de la última, leída o no', async () => {
-    expect(await service.resumen(YO)).toEqual({ noLeidas: 0, ultimaEn: null });
+  it('resumen: cuántas sin leer, la última leída o no, y la última sin leer que suena', async () => {
+    expect(await service.resumen(YO)).toEqual({
+      noLeidas: 0,
+      ultimaEn: null,
+      ultimoAvisoEn: null,
+    });
     await sembrar();
+    await sembrar({ tipo: TipoAlerta.CITA_CONFIRMADA });
     await sembrar({ leidaEn: AHORA });
     expect(await service.resumen(YO)).toEqual({
-      noLeidas: 1,
-      ultimaEn: new Date('2026-12-27T15:02:00.000Z'),
+      noLeidas: 2,
+      ultimaEn: new Date('2026-12-27T15:03:00.000Z'),
+      ultimoAvisoEn: new Date('2026-12-27T15:01:00.000Z'),
     });
   });
 

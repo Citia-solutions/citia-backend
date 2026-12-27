@@ -3,8 +3,10 @@ import {
   SuscriptorEventos,
 } from '../../../shared/application/suscriptor-eventos';
 import { TransactionContext } from '../../../shared/application/transaction-runner';
-import { NuevaAlerta, TipoAlerta } from '../domain/alerta';
+import { NuevaAlerta, TipoAlerta, TIPOS_CON_AVISO } from '../domain/alerta';
 import { AlertaRepository } from '../domain/alerta.repository';
+import { CanalPush } from '../domain/canal-push';
+import { EnvioAlertaRepository } from '../domain/envio-alerta.repository';
 import { LectorAlertas } from '../domain/lector-alertas';
 import { EventoAlertaInvalidoError } from './evento-alerta-invalido.error';
 
@@ -36,6 +38,10 @@ export const SOLICITUD_CITA_DESCARTADA = 'SolicitudCitaDescartada';
  * repeticiones. Si la solicitud ya no está por responder, su alerta nace
  * leída: da igual que el hecho que la resolvió se haya entregado antes.
  *
+ * Las de `TIPOS_CON_AVISO` que no nacen leídas dejan además un envío push por
+ * dispositivo, en la misma transacción (ADR-19 §4): aquí no se envía nada, lo
+ * hace el job `alertas.push`. Sin claves VAPID no se crean envíos.
+ *
  * Solo escribe con el `tx` recibido. Nada en los logs.
  */
 export class SuscriptorAlertas extends SuscriptorEventos {
@@ -52,6 +58,8 @@ export class SuscriptorAlertas extends SuscriptorEventos {
   constructor(
     private readonly alertas: AlertaRepository,
     private readonly lector: LectorAlertas,
+    private readonly envios: EnvioAlertaRepository,
+    private readonly canal: CanalPush,
     private readonly reloj: () => Date = () => new Date(),
   ) {
     super();
@@ -89,7 +97,7 @@ export class SuscriptorAlertas extends SuscriptorEventos {
     tx: TransactionContext,
   ): Promise<void> {
     if (!loHizoElPaciente(evento)) return;
-    await this.alertas.crear(
+    await this.crear(
       [
         {
           tenantId: tenantDe(evento),
@@ -127,7 +135,7 @@ export class SuscriptorAlertas extends SuscriptorEventos {
       ocurridaEn: ocurridaEn(evento),
       leidaEn: await this.leidaAlNacer(tenantId, solicitudId, tx),
     };
-    await this.alertas.crear([alerta], tx);
+    await this.crear([alerta], tx);
   }
 
   private async solicitudRecibida(
@@ -141,7 +149,7 @@ export class SuscriptorAlertas extends SuscriptorEventos {
     // Una solicitud nueva no tiene dueño: le llega a toda la organización.
     const usuarios = await this.lector.usuariosDe(tenantId, tx);
     if (usuarios.length === 0) return;
-    await this.alertas.crear(
+    await this.crear(
       usuarios.map((usuarioId) => ({
         tenantId,
         usuarioId,
@@ -155,6 +163,20 @@ export class SuscriptorAlertas extends SuscriptorEventos {
       })),
       tx,
     );
+  }
+
+  /** Las alertas de UN hecho: comparten tipo y marca de leída. */
+  private async crear(
+    alertas: readonly NuevaAlerta[],
+    tx: TransactionContext,
+  ): Promise<void> {
+    const creadas = await this.alertas.crear(alertas, tx);
+    const avisan = alertas.every(
+      (a) => TIPOS_CON_AVISO.includes(a.tipo) && a.leidaEn === null,
+    );
+    if (creadas.length > 0 && avisan && this.canal.clavePublica !== null) {
+      await this.envios.crearPush(creadas, this.reloj(), tx);
+    }
   }
 
   /** `null` si sigue por responder; si no, ahora: la alerta nace leída. */

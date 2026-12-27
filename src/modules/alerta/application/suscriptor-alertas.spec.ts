@@ -1,5 +1,8 @@
 import {
   AlertaRepositoryEnMemoria,
+  CanalPushFalso,
+  DispositivoRepositoryEnMemoria,
+  EnvioAlertaRepositoryEnMemoria,
   LectorAlertasEnMemoria,
 } from '../../../../test/support/alertas-en-memoria';
 import { EventoEntregado } from '../../../shared/application/suscriptor-eventos';
@@ -16,6 +19,9 @@ const PACIENTE = { tipo: 'paciente', id: 'enlace-1' };
 describe('SuscriptorAlertas (US-05, ADR-19)', () => {
   let alertas: AlertaRepositoryEnMemoria;
   let lector: LectorAlertasEnMemoria;
+  let dispositivos: DispositivoRepositoryEnMemoria;
+  let envios: EnvioAlertaRepositoryEnMemoria;
+  let canal: CanalPushFalso;
   let suscriptor: SuscriptorAlertas;
 
   const hecho = (
@@ -53,7 +59,16 @@ describe('SuscriptorAlertas (US-05, ADR-19)', () => {
     lector.usuarios.set('tenant-1', ['duenio', 'colega']);
     lector.usuarios.set('tenant-2', ['ajeno']);
     lector.porResponder.add('tenant-1/solicitud-1');
-    suscriptor = new SuscriptorAlertas(alertas, lector, () => AHORA);
+    dispositivos = new DispositivoRepositoryEnMemoria();
+    envios = new EnvioAlertaRepositoryEnMemoria(alertas, dispositivos);
+    canal = new CanalPushFalso();
+    suscriptor = new SuscriptorAlertas(
+      alertas,
+      lector,
+      envios,
+      canal,
+      () => AHORA,
+    );
   });
 
   it('escucha los siete hechos de ADR-19', () => {
@@ -287,6 +302,89 @@ describe('SuscriptorAlertas (US-05, ADR-19)', () => {
   it('un hecho que no escucha no hace nada', async () => {
     await suscriptor.manejar(hecho('CitaAsistida', deCita()), TX);
     expect(alertas.filas).toEqual([]);
+  });
+
+  describe('envíos push (ADR-19 §4)', () => {
+    const activar = (usuarioId: string, n: number) =>
+      dispositivos.verificar(
+        {
+          tenantId: 'tenant-1',
+          usuarioId,
+          endpoint: `https://fcm.googleapis.com/fcm/send/${usuarioId}-${n}`,
+          claveP256dh: 'p',
+          claveAuth: 'a',
+          nombre: 'Chrome en Windows',
+        },
+        OCURRIDO,
+        TX,
+      );
+    const CANCELADA = hecho('CitaCancelada', deCita());
+    const OTRA_HORA = hecho('ReagendamientoSolicitado', deOtraHora());
+    const RECIBIDA = hecho('SolicitudCitaRecibida', {
+      solicitudId: 'solicitud-1',
+    });
+
+    beforeEach(async () => {
+      await activar('duenio', 1);
+      await activar('duenio', 2);
+      await activar('colega', 1);
+    });
+
+    it.each<[string, EventoEntregado, string[]]>([
+      ['cancelación', CANCELADA, ['duenio', 'duenio']],
+      ['otra hora', OTRA_HORA, ['duenio', 'duenio']],
+      ['solicitud nueva', RECIBIDA, ['duenio', 'duenio', 'colega']],
+    ])(
+      '%s: uno pendiente para ya por cada dispositivo del destinatario',
+      async (_caso, evento, esperados) => {
+        await suscriptor.manejar(evento, TX);
+        expect(
+          envios.filas.map(
+            (e) => alertas.filas.find((a) => a.id === e.alertaId)?.usuarioId,
+          ),
+        ).toEqual(esperados);
+        expect(envios.filas[0]).toMatchObject({
+          estado: 'pendiente',
+          intentos: 0,
+          proximoIntentoEn: AHORA,
+        });
+        // Aquí no se envía nada: lo hace el job.
+        expect(canal.enviados).toEqual([]);
+      },
+    );
+
+    it('una confirmación crea la alerta y ningún envío', async () => {
+      await suscriptor.manejar(hecho('CitaConfirmada', deCita()), TX);
+      expect(alertas.filas).toHaveLength(1);
+      expect(envios.filas).toEqual([]);
+    });
+
+    it('una alerta que nace leída no crea envío', async () => {
+      lector.porResponder.clear();
+      await suscriptor.manejar(RECIBIDA, TX);
+      expect(alertas.filas).toHaveLength(2);
+      expect(envios.filas).toEqual([]);
+    });
+
+    it('un hecho repetido no vuelve a avisar, ni a un dispositivo activado después', async () => {
+      await suscriptor.manejar(CANCELADA, TX);
+      await activar('duenio', 3);
+      await suscriptor.manejar(CANCELADA, TX);
+      expect(envios.filas).toHaveLength(2);
+    });
+
+    it('sin claves VAPID: la alerta se crea igual y ningún envío', async () => {
+      canal.clavePublica = null;
+      await suscriptor.manejar(CANCELADA, TX);
+      expect(alertas.filas).toHaveLength(1);
+      expect(envios.filas).toEqual([]);
+    });
+
+    it('van en la transacción de la alerta', async () => {
+      const crearPush = jest.spyOn(envios, 'crearPush');
+      await suscriptor.manejar(CANCELADA, TX);
+      expect(crearPush).toHaveBeenCalledWith([alertas.filas[0].id], AHORA, TX);
+    });
   });
 
   it('todo va con el tx del despachador', async () => {
