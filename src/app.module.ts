@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config'; //Realiza la lectura de variables de entorno
 import { TypeOrmModule } from '@nestjs/typeorm'; //Integra el orm para conexion con la base de datos
 
+import { AlertaPlanificacionModule } from './modules/alerta/alerta-planificacion.module';
+import { AlertaModule } from './modules/alerta/alerta.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { CitaPlanificacionModule } from './modules/cita/cita-planificacion.module';
 import { CitaModule } from './modules/cita/cita.module';
@@ -80,6 +82,10 @@ import { PlanificacionModule } from './shared/planificacion.module';
     //al leer. Lee citas/cambios/recordatorios/enlaces con SQL propio (ADR-17);
     //no importa paciente y nadie lo importa. RIESGO_CITA_ACTIVO=false la apaga.
     RiesgoModule,
+    //Alertas al profesional (US-05, ADR-19): suscriptor del outbox y
+    //GET/POST /api/alertas (la campana). No importa modulos de negocio y nadie
+    //lo importa; lee usuarios/citas/pacientes/solicitudes con SQL propio.
+    AlertaModule,
     //Planificador en proceso (ADR-12 §5): despachador del outbox y purga.
     //Solo aqui, para que las e2e parciales no levanten jobs. Con
     //PLANIFICADOR_ACTIVO=false (default en tests) no programa nada.
@@ -100,6 +106,9 @@ import { PlanificacionModule } from './shared/planificacion.module';
     //Mismo criterio que PlanificacionModule; ademas, con
     //RIESGO_CITA_ACTIVO=false (prendido por defecto) no se registra.
     RiesgoPlanificacionModule,
+    //Job alertas.purga (US-05): a las 04:20 borra las alertas de mas de 90
+    //dias. Mismo criterio que PlanificacionModule.
+    AlertaPlanificacionModule,
   ],
 })
 export class AppModule {}
