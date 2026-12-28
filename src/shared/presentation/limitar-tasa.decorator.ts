@@ -79,6 +79,11 @@ export const LIMITES_TASA = {
    * organización en 24 h en el caso de uso (eso no es un cubo: cuenta filas).
    */
   soporte: { limite: 5, ventanaMs: HORA_MS, clave: 'ip' },
+  /**
+   * `POST /api/publico/push/acuse` (US-05, ADR-19 §4): lo llama el service
+   * worker al recibir cada aviso. Una clínica entera puede salir por una IP.
+   */
+  acusePush: { limite: 60, ventanaMs: MINUTO_MS, clave: 'ip' },
 } as const satisfies Record<string, DefinicionLimiteTasa>;
 
 export type NombreLimiteTasa = keyof typeof LIMITES_TASA;

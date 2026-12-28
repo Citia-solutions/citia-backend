@@ -50,11 +50,18 @@ export class PaginaAlertasDto {
 export class ResumenAlertasDto {
   noLeidas: number;
   ultimaEn: Date | null;
+  /** La más reciente sin leer de los tipos que suenan (`TIPOS_CON_AVISO`). */
+  ultimoAvisoEn: Date | null;
 
-  static desde({ noLeidas, ultimaEn }: ResumenAlertas): ResumenAlertasDto {
+  static desde({
+    noLeidas,
+    ultimaEn,
+    ultimoAvisoEn,
+  }: ResumenAlertas): ResumenAlertasDto {
     const dto = new ResumenAlertasDto();
     dto.noLeidas = noLeidas;
     dto.ultimaEn = ultimaEn;
+    dto.ultimoAvisoEn = ultimoAvisoEn;
     return dto;
   }
 }

@@ -103,6 +103,16 @@ export const CAMPOS_SENSIBLES = [
   'cookie',
   'apiKey',
   'secret',
+  // Web push (US-05, ADR-19 §4): con el `endpoint` y las claves del navegador
+  // se le puede escribir al dispositivo. `claves` es el objeto entero.
+  'endpoint',
+  'claves',
+  'p256dh',
+  'claveP256dh',
+  'auth',
+  'claveAuth',
+  'clavePrivada',
+  'VAPID_CLAVE_PRIVADA',
   // Mensaje saliente (ADR-13 §8, §12): destinatario y contenido
   'destinatario',
   'responderA',

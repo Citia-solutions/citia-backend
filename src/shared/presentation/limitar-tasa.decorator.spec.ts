@@ -59,6 +59,8 @@ describe('LimitarTasa', () => {
       portalPorEnlace: { limite: 5, ventanaMs: HORA, clave: 'enlace' },
       cambioContrasena: { limite: 5, ventanaMs: HORA, clave: 'ip' },
       soporte: { limite: 5, ventanaMs: HORA, clave: 'ip' },
+      // ADR-19 §4: el acuse del service worker.
+      acusePush: { limite: 60, ventanaMs: MINUTO, clave: 'ip' },
     });
   });
 });

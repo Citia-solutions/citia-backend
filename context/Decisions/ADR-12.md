@@ -289,7 +289,7 @@ la Fase 3 (2026-09-30), la fecha de corte será el despliegue de esa fase.
   que cualquier caso de uso.
 - **El nombre y el payload de los hechos** que ya se publican.
 - **`SolicitudCitaRecibida`** sigue sin publicarse (ADR-09 §7 lo listaba; nadie lo necesita todavía).
-  *(2026-12-27: lo necesitan las alertas; lo publicará la Fase 4, [ADR-19](ADR-19.md); hecho en la rama de la entrega 1a.)*
+  *(2026-12-27: lo necesitan las alertas; lo publicará la Fase 4, [ADR-19](ADR-19.md); hecho en la entrega 1a, en producción.)*
 
 ---
 

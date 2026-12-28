@@ -3,7 +3,7 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 
 import { TransactionContext } from '../../../../shared/application/transaction-runner';
-import { Alerta, NuevaAlerta } from '../../domain/alerta';
+import { Alerta, NuevaAlerta, TIPOS_CON_AVISO } from '../../domain/alerta';
 import {
   AlertaRepository,
   Destinatario,
@@ -45,9 +45,9 @@ export class TypeOrmAlertaRepository extends AlertaRepository {
   async crear(
     alertas: readonly NuevaAlerta[],
     tx: TransactionContext,
-  ): Promise<number> {
+  ): Promise<string[]> {
     const manager = exigirTransaccion(tx, PUERTO, 'crear');
-    if (alertas.length === 0) return 0;
+    if (alertas.length === 0) return [];
     // ON CONFLICT sin objetivo: cubre las dos únicas (usuario y evento; cita y
     // hora en riesgo alto) y los repetidos de la misma lista.
     const creadas = filasDe<{ id: string }>(
@@ -67,7 +67,7 @@ export class TypeOrmAlertaRepository extends AlertaRepository {
         [JSON.stringify(alertas)],
       ),
     );
-    return creadas.length;
+    return creadas.map((fila) => fila.id);
   }
 
   async listar(de: Destinatario, filtro: FiltroAlertas): Promise<Alerta[]> {
@@ -92,18 +92,21 @@ export class TypeOrmAlertaRepository extends AlertaRepository {
   }
 
   async resumen(de: Destinatario): Promise<ResumenAlertas> {
-    // Dos subconsultas y no un solo recorrido: cada una usa su índice (se
-    // consulta cada 30 s) y las dos ven la misma foto.
+    // Se consulta cada 30 s. El contador y el último aviso salen de un mismo
+    // recorrido de las no leídas (índice parcial, pocas filas): por eso el tipo
+    // no necesita estar en el índice. `ultimaEn` mira también las leídas y usa el
+    // del historial. Todo ve la misma foto.
     const [fila] = filasDe<ResumenAlertas>(
       await this.dataSource.manager.query(
-        `SELECT (SELECT count(*)::int
-                   FROM "alertas"
-                  WHERE "tenant_id" = $1 AND "usuario_id" = $2
-                    AND "leida_en" IS NULL) AS "noLeidas",
+        `SELECT count(*)::int AS "noLeidas",
                 (SELECT max("ocurrida_en")
                    FROM "alertas"
-                  WHERE "tenant_id" = $1 AND "usuario_id" = $2) AS "ultimaEn"`,
-        [de.tenantId, de.usuarioId],
+                  WHERE "tenant_id" = $1 AND "usuario_id" = $2) AS "ultimaEn",
+                max("ocurrida_en") FILTER (WHERE "tipo" = ANY($3::text[])) AS "ultimoAvisoEn"
+           FROM "alertas"
+          WHERE "tenant_id" = $1 AND "usuario_id" = $2
+            AND "leida_en" IS NULL`,
+        [de.tenantId, de.usuarioId, [...TIPOS_CON_AVISO]],
       ),
     );
     return fila;

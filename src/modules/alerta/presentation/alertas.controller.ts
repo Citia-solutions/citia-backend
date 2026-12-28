@@ -14,7 +14,7 @@ import { JwtAuthGuard } from '../../auth/jwt-auth.guard';
 import type { AuthenticatedUser } from '../../auth/jwt-payload.interface';
 import { AlertasService } from '../application/alertas.service';
 import { CursorAlertasInvalidoError } from '../application/cursor-alertas';
-import type { Destinatario } from '../domain/alerta.repository';
+import { destinatario } from './destinatario';
 import {
   AlertasLeidasDto,
   PaginaAlertasDto,
@@ -80,8 +80,4 @@ export class AlertasController {
         : await this.alertas.marcarHasta(de, new Date(hasta)),
     );
   }
-}
-
-function destinatario(usuario: AuthenticatedUser): Destinatario {
-  return { tenantId: usuario.tenantId, usuarioId: usuario.userId };
 }

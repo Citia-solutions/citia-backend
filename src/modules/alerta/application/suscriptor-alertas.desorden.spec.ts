@@ -1,5 +1,8 @@
 import {
   AlertaRepositoryEnMemoria,
+  CanalPushFalso,
+  DispositivoRepositoryEnMemoria,
+  EnvioAlertaRepositoryEnMemoria,
   LectorAlertasEnMemoria,
 } from '../../../../test/support/alertas-en-memoria';
 import { EventoEntregado } from '../../../shared/application/suscriptor-eventos';
@@ -8,7 +11,9 @@ import { SuscriptorAlertas } from './suscriptor-alertas';
 /**
  * Desorden (DT-32): el outbox entrega al menos una vez y sin orden. El mismo
  * grupo de hechos, en TODAS las permutaciones y con repeticiones, tiene que
- * dejar las mismas alertas con el mismo estado leído.
+ * dejar las mismas alertas con el mismo estado leído, y los mismos avisos por
+ * enviar. Un envío de una alerta ya leída no cuenta: el job lo omite, y que
+ * exista o no depende de si la solicitud se resolvió antes de entregar su hecho.
  *
  * `solicitudPorResponder` lee la base, no los hechos: la respuesta del
  * profesional se confirma ANTES de que su hecho se pueda entregar, pero puede
@@ -66,7 +71,7 @@ const ESPERADO = [
   'duenio e1 solicitud_recibida leida',
   'duenio e2 cita_confirmada sin leer',
   'duenio e3 otra_hora_solicitada leida',
-  'duenio e6 cita_cancelada sin leer',
+  'duenio e6 cita_cancelada sin leer, avisa a 1',
 ];
 
 function permutaciones<T>(lista: readonly T[]): T[][] {
@@ -90,7 +95,28 @@ async function entregar(
     lector.porResponder.add(`${TENANT}/${NUEVA}`);
     lector.porResponder.add(`${TENANT}/${OTRA_HORA}`);
   }
-  const suscriptor = new SuscriptorAlertas(alertas, lector);
+  const dispositivos = new DispositivoRepositoryEnMemoria();
+  for (const usuarioId of ['duenio', 'colega']) {
+    await dispositivos.verificar(
+      {
+        tenantId: TENANT,
+        usuarioId,
+        endpoint: `https://fcm.googleapis.com/fcm/send/${usuarioId}`,
+        claveP256dh: 'p',
+        claveAuth: 'a',
+        nombre: 'Chrome',
+      },
+      new Date(),
+      TX,
+    );
+  }
+  const envios = new EnvioAlertaRepositoryEnMemoria(alertas, dispositivos);
+  const suscriptor = new SuscriptorAlertas(
+    alertas,
+    lector,
+    envios,
+    new CanalPushFalso(),
+  );
   for (const evento of orden) {
     if (/Aceptada|Rechazada|Descartada/.test(evento.nombre)) {
       lector.porResponder.delete(
@@ -100,10 +126,12 @@ async function entregar(
     await suscriptor.manejar(evento, TX);
   }
   return alertas.filas
-    .map(
-      (a) =>
-        `${a.usuarioId} ${a.eventoId} ${a.tipo} ${a.leidaEn === null ? 'sin leer' : 'leida'}`,
-    )
+    .map((a) => {
+      const base = `${a.usuarioId} ${a.eventoId} ${a.tipo}`;
+      if (a.leidaEn !== null) return `${base} leida`;
+      const avisos = envios.filas.filter((e) => e.alertaId === a.id).length;
+      return `${base} sin leer${avisos > 0 ? `, avisa a ${avisos}` : ''}`;
+    })
     .sort();
 }
 
@@ -164,7 +192,7 @@ describe('SuscriptorAlertas: desorden y repeticiones (DT-32)', () => {
       for (const resultado of resultados) {
         expect(resultado).toEqual([
           'duenio e3 otra_hora_solicitada leida',
-          'duenio e6 cita_cancelada sin leer',
+          'duenio e6 cita_cancelada sin leer, avisa a 1',
         ]);
       }
     },

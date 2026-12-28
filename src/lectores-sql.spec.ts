@@ -56,6 +56,8 @@ const DUENOS: Readonly<Record<string, string>> = {
   horarios_atencion: 'horario',
   horarios_atencion_fechas: 'horario',
   alertas: 'alerta',
+  alertas_dispositivos: 'alerta',
+  alertas_envios: 'alerta',
 };
 
 /**

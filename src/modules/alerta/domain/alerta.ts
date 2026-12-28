@@ -13,6 +13,16 @@ export enum TipoAlerta {
   CITA_RIESGO_ALTO = 'cita_riesgo_alto',
 }
 
+/**
+ * Los que además salen de la app, como notificación (ADR-19 §1), y suenan con
+ * Citia a la vista. Confirmaciones y riesgo alto quedan solo en la campana.
+ */
+export const TIPOS_CON_AVISO: readonly TipoAlerta[] = [
+  TipoAlerta.CITA_CANCELADA,
+  TipoAlerta.OTRA_HORA_SOLICITADA,
+  TipoAlerta.SOLICITUD_RECIBIDA,
+];
+
 /** Días que se guarda una alerta, leída o no (ADR-19 §6). */
 export const RETENCION_ALERTAS_DIAS = 90;
 

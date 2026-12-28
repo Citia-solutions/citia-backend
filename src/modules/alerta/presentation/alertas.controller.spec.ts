@@ -37,7 +37,11 @@ describe('AlertasController (US-05)', () => {
       listar: jest
         .fn()
         .mockResolvedValue({ alertas: [], siguienteCursor: null }),
-      resumen: jest.fn().mockResolvedValue({ noLeidas: 2, ultimaEn: OCURRIDA }),
+      resumen: jest.fn().mockResolvedValue({
+        noLeidas: 2,
+        ultimaEn: OCURRIDA,
+        ultimoAvisoEn: null,
+      }),
       marcarLeidas: jest.fn().mockResolvedValue({ noLeidas: 1 }),
       marcarHasta: jest.fn().mockResolvedValue({ noLeidas: 0 }),
     };
@@ -134,6 +138,7 @@ describe('AlertasController (US-05)', () => {
     expect(await controller.resumen(USUARIO)).toEqual({
       noLeidas: 2,
       ultimaEn: OCURRIDA,
+      ultimoAvisoEn: null,
     });
     expect(servicio.resumen).toHaveBeenCalledWith(DE);
   });

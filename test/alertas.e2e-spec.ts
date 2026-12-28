@@ -2,6 +2,8 @@
 // de que se arme el ConfigModule.
 import './support/entorno-app-e2e';
 
+import { createECDH } from 'node:crypto';
+
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
@@ -11,6 +13,11 @@ import { App } from 'supertest/types';
 import { DataSource } from 'typeorm';
 
 import { AlertaModule } from '../src/modules/alerta/alerta.module';
+import { EnviarPushService } from '../src/modules/alerta/application/enviar-push.service';
+import {
+  CanalPush,
+  TipoResultadoPush,
+} from '../src/modules/alerta/domain/canal-push';
 import { AuthModule } from '../src/modules/auth/auth.module';
 import { EnlacesCitaService } from '../src/modules/cita/application/enlaces-cita.service';
 import { CitaModule } from '../src/modules/cita/cita.module';
@@ -24,11 +31,15 @@ import { validarEntorno } from '../src/shared/infrastructure/config/entorno';
 import { PlanificadorSalida } from '../src/shared/infrastructure/planificacion/planificador-salida';
 import { ObservabilidadModule } from '../src/shared/observabilidad.module';
 import { PlanificacionModule } from '../src/shared/planificacion.module';
+import { CanalPushFalso } from './support/alertas-en-memoria';
 
 /**
- * La campana de punta a punta (US-05, entrega 1a) con PostgreSQL real: el
- * paciente actúa desde su enlace o el formulario público, el outbox se
- * despacha a mano y la alerta aparece en `/api/alertas`.
+ * La campana y los avisos push de punta a punta (US-05, entregas 1a y 2) con
+ * PostgreSQL real: el paciente actúa desde su enlace o el formulario público,
+ * el outbox se despacha a mano y la alerta aparece en `/api/alertas`.
+ *
+ * Ninguna llamada a la red: `CanalPush` se reemplaza por uno falso, y el job
+ * se corre a mano.
  *
  * ⚠️ REQUIERE PostgreSQL real (vars TEST_DB_*), con synchronize + dropSchema.
  */
@@ -63,6 +74,25 @@ interface PaginaBody {
 interface ResumenBody {
   noLeidas: number;
   ultimaEn: string | null;
+  ultimoAvisoEn: string | null;
+}
+interface DispositivoBody {
+  id: string;
+  nombre: string;
+  verificadoEn: string;
+}
+interface ContenidoBody {
+  envioId: string;
+  alertaId: string;
+  titulo: string;
+  cuerpo: string;
+  url: string;
+}
+interface EnvioFila {
+  id: string;
+  estado: string;
+  ultimo_error: string | null;
+  recibido_en: Date | null;
 }
 interface CitaBody {
   id: string;
@@ -80,6 +110,7 @@ describe('Alertas /api/alertas (e2e con Postgres)', () => {
   let a: Organizacion;
   let b: Organizacion;
   let siguiente = 0;
+  const canal = new CanalPushFalso();
 
   const server = (): App => app.getHttpServer() as App;
 
@@ -197,7 +228,10 @@ describe('Alertas /api/alertas (e2e con Postgres)', () => {
         AlertaModule,
         PlanificacionModule,
       ],
-    }).compile();
+    })
+      .overrideProvider(CanalPush)
+      .useValue(canal)
+      .compile();
 
     // Igual que src/main.ts.
     app = moduleFixture.createNestApplication();
@@ -215,7 +249,11 @@ describe('Alertas /api/alertas (e2e con Postgres)', () => {
   // Cada caso parte con la campana vacía y sin hechos pendientes.
   beforeEach(async () => {
     await despacharOutbox();
-    await datos.query('TRUNCATE alertas');
+    // CASCADE: los envíos cuelgan de su alerta.
+    await datos.query('TRUNCATE alertas CASCADE');
+    await datos.query('DELETE FROM alertas_dispositivos');
+    canal.enviados.length = 0;
+    canal.respuestas.length = 0;
     await datos.query('DELETE FROM solicitudes_cita');
   });
 
@@ -231,7 +269,11 @@ describe('Alertas /api/alertas (e2e con Postgres)', () => {
 
   it('sin alertas: lista vacía y resumen en cero', async () => {
     expect(await listar(a)).toEqual({ alertas: [], siguienteCursor: null });
-    expect(await resumen(a)).toEqual({ noLeidas: 0, ultimaEn: null });
+    expect(await resumen(a)).toEqual({
+      noLeidas: 0,
+      ultimaEn: null,
+      ultimoAvisoEn: null,
+    });
   });
 
   describe('el paciente actúa desde su enlace', () => {
@@ -271,9 +313,14 @@ describe('Alertas /api/alertas (e2e con Postgres)', () => {
       expect(await resumen(a)).toEqual({
         noLeidas: 1,
         ultimaEn: alertas[0].ocurridaEn,
+        ultimoAvisoEn: alertas[0].ocurridaEn,
       });
       expect(await listar(b)).toEqual({ alertas: [], siguienteCursor: null });
-      expect(await resumen(b)).toEqual({ noLeidas: 0, ultimaEn: null });
+      expect(await resumen(b)).toEqual({
+        noLeidas: 0,
+        ultimaEn: null,
+        ultimoAvisoEn: null,
+      });
     });
 
     it('pide otra hora: la alerta trae la cita, la solicitud y la hora', async () => {
@@ -471,10 +518,244 @@ describe('Alertas /api/alertas (e2e con Postgres)', () => {
     });
   });
 
+  describe('web push (entrega 2)', () => {
+    const P256DH = createECDH('prime256v1').generateKeys('base64url');
+    const AUTH = Buffer.alloc(16, 7).toString('base64url');
+    const NO_EXISTE = '5f0c0000-0000-4000-8000-00000000000a';
+    const suscripcion = (n: string, extra: object = {}) => ({
+      endpoint: `https://fcm.googleapis.com/fcm/send/e2e-${n}`,
+      claves: { p256dh: P256DH, auth: AUTH },
+      nombre: 'Chrome en Windows',
+      ...extra,
+    });
+
+    const verificar = (org: Organizacion, cuerpo: object) =>
+      request(server())
+        .post('/api/alertas/dispositivos')
+        .set('Authorization', `Bearer ${org.token}`)
+        .send(cuerpo);
+
+    const activar = async (
+      org: Organizacion,
+      n: string,
+    ): Promise<DispositivoBody> =>
+      (await verificar(org, suscripcion(n)).expect(200))
+        .body as DispositivoBody;
+
+    const dispositivos = async (
+      org: Organizacion,
+    ): Promise<DispositivoBody[]> =>
+      (
+        (
+          await request(server())
+            .get('/api/alertas/dispositivos')
+            .set('Authorization', `Bearer ${org.token}`)
+            .expect(200)
+        ).body as { dispositivos: DispositivoBody[] }
+      ).dispositivos;
+
+    const darDeBaja = (org: Organizacion, id: string) =>
+      request(server())
+        .delete(`/api/alertas/dispositivos/${id}`)
+        .set('Authorization', `Bearer ${org.token}`);
+
+    const acusar = (cuerpo?: object) =>
+      request(server()).post('/api/publico/push/acuse').send(cuerpo);
+
+    const envios = (): Promise<EnvioFila[]> =>
+      datos.query<EnvioFila[]>(
+        `SELECT id, estado, ultimo_error, recibido_en
+           FROM alertas_envios ORDER BY creado_en, id`,
+      );
+
+    const correrJob = () => app.get(EnviarPushService).ejecutar({ lote: 50 });
+
+    /** El paciente de una cita nueva cancela, y el outbox se despacha. */
+    const cancelarUna = async (
+      org: Organizacion,
+      nombre: string,
+    ): Promise<CitaBody> => {
+      const { cita, enlace } = await crearCita(org, nombre);
+      await comoPaciente('cancelar', enlace).expect(200);
+      await despacharOutbox();
+      return cita;
+    };
+
+    it('alta, verificación, lista y baja', async () => {
+      // Act — la segunda es una verificación: el mismo dispositivo
+      const alta = await activar(a, 'uno');
+      const otraVez = await activar(a, 'uno');
+
+      // Assert
+      expect(Object.keys(alta).sort()).toEqual([
+        'id',
+        'nombre',
+        'verificadoEn',
+      ]);
+      expect(otraVez.id).toBe(alta.id);
+      expect(await dispositivos(a)).toEqual([otraVez]);
+      expect(await dispositivos(b)).toEqual([]);
+
+      // Una baja ajena no hace nada, y responde igual que una propia
+      await darDeBaja(b, alta.id).expect(204);
+      expect(await dispositivos(a)).toHaveLength(1);
+      await darDeBaja(a, alta.id).expect(204);
+      await darDeBaja(a, alta.id).expect(204);
+      expect(await dispositivos(a)).toEqual([]);
+    });
+
+    it('un navegador que cambia de usuario pasa al nuevo, y el aviso pendiente del anterior no le llega', async () => {
+      // Arrange
+      const deA = await activar(a, 'compartido');
+      await cancelarUna(a, 'Paciente De A');
+      expect(await envios()).toHaveLength(1);
+
+      // Act
+      const deB = await activar(b, 'compartido');
+      const resultado = await correrJob();
+
+      // Assert
+      expect(deB.id).not.toBe(deA.id);
+      expect(await dispositivos(a)).toEqual([]);
+      expect(await dispositivos(b)).toHaveLength(1);
+      expect(resultado).toMatchObject({ omitidos: 1, enviados: 0 });
+      expect(canal.enviados).toEqual([]);
+      expect(await envios()).toMatchObject([
+        { estado: 'omitido', ultimo_error: 'sin_dispositivo' },
+      ]);
+    });
+
+    it('cancelación → un aviso por dispositivo, sin el nombre, y el acuse lo marca recibido', async () => {
+      // Arrange
+      await activar(a, 'pc');
+      await activar(a, 'celular');
+
+      // Act
+      const cita = await cancelarUna(a, 'Nombre Reservado');
+      const resultado = await correrJob();
+
+      // Assert
+      expect(resultado).toMatchObject({ procesados: 2, enviados: 2 });
+      expect(canal.enviados).toHaveLength(2);
+      const [primero, segundo] = canal.enviados.map(
+        (m) => JSON.parse(m.contenido) as ContenidoBody,
+      );
+      expect(primero).toMatchObject({
+        titulo: 'Cita cancelada',
+        url: `/agenda?cita=${cita.id}`,
+      });
+      expect(JSON.stringify(canal.enviados)).not.toMatch(/Nombre|Reservado/);
+      expect(segundo.alertaId).toBe(primero.alertaId);
+      expect(segundo.envioId).not.toBe(primero.envioId);
+      // Otro tick no repite nada
+      expect((await correrJob()).procesados).toBe(0);
+
+      // Act
+      const acuse = await acusar({ envioId: primero.envioId }).expect(204);
+
+      // Assert
+      expect(acuse.text).toBe('');
+      const recibidos = (await envios()).filter((e) => e.recibido_en !== null);
+      expect(recibidos.map((e) => e.id)).toEqual([primero.envioId]);
+    });
+
+    it('leerla antes del envío lo omite', async () => {
+      await activar(a, 'pc');
+      await cancelarUna(a, 'Leída A Tiempo');
+      const [{ id }] = (await listar(a)).alertas;
+      await marcar(a, { ids: [id] }).expect(200);
+      expect(await correrJob()).toMatchObject({ omitidos: 1, enviados: 0 });
+      expect(canal.enviados).toEqual([]);
+    });
+
+    it('un 410 del servicio da de baja el dispositivo', async () => {
+      await activar(a, 'viejo');
+      await cancelarUna(a, 'Aviso Perdido');
+      canal.respuestas.push({
+        tipo: TipoResultadoPush.DISPOSITIVO_VENCIDO,
+        codigo: 'http_410',
+      });
+      expect(await correrJob()).toMatchObject({ vencidos: 1 });
+      expect(await dispositivos(a)).toEqual([]);
+      expect(await envios()).toMatchObject([
+        { estado: 'fallido', ultimo_error: 'http_410' },
+      ]);
+    });
+
+    it('una confirmación aparece en la campana y no crea envío', async () => {
+      await activar(a, 'pc');
+      const { enlace } = await crearCita(a, 'Carla Confirma');
+      await comoPaciente('confirmar', enlace).expect(200);
+      await despacharOutbox();
+      expect(await resumen(a)).toMatchObject({
+        noLeidas: 1,
+        ultimoAvisoEn: null,
+      });
+      expect(await envios()).toEqual([]);
+    });
+
+    it('sin claves VAPID: activo false, el alta responde 409 y la campana funciona', async () => {
+      // Arrange
+      await activar(a, 'pc');
+      const clave = canal.clavePublica;
+      canal.clavePublica = null;
+      try {
+        // Act & Assert
+        const res = await request(server())
+          .get('/api/alertas/dispositivos/clave')
+          .set('Authorization', `Bearer ${a.token}`)
+          .expect(200);
+        expect(res.body).toEqual({ activo: false, clavePublica: null });
+        await verificar(a, suscripcion('otro')).expect(409);
+        await cancelarUna(a, 'Solo Campana');
+        expect((await resumen(a)).noLeidas).toBe(1);
+        expect(await envios()).toEqual([]);
+      } finally {
+        canal.clavePublica = clave;
+      }
+    });
+
+    it.each<[string, object]>([
+      ['endpoint desconocido', { endpoint: 'https://evil.cl/x' }],
+      ['sin claves', { claves: undefined }],
+      ['auth corta', { claves: { p256dh: P256DH, auth: 'abc' } }],
+      [
+        'p256dh fuera de la curva',
+        {
+          claves: {
+            p256dh: Buffer.alloc(65, 4).toString('base64url'),
+            auth: AUTH,
+          },
+        },
+      ],
+      ['nombre vacío', { nombre: '  ' }],
+    ])('400: %s', async (_caso, extra) => {
+      await verificar(a, suscripcion('malo', extra)).expect(400);
+      expect(await dispositivos(a)).toEqual([]);
+    });
+
+    it.each<[string, object | undefined]>([
+      ['un id que no existe', { envioId: NO_EXISTE }],
+      ['un id que no es uuid', { envioId: 'x' }],
+      ['sin id', {}],
+      ['sin cuerpo', undefined],
+    ])('acuse con %s: 204 sin cuerpo', async (_caso, cuerpo) => {
+      const res = await acusar(cuerpo).expect(204);
+      expect(res.text).toBe('');
+    });
+  });
+
   it.each([
     ['get', '/api/alertas'],
     ['get', '/api/alertas/resumen'],
     ['post', '/api/alertas/leidas'],
+    ['get', '/api/alertas/dispositivos'],
+    ['get', '/api/alertas/dispositivos/clave'],
+    ['post', '/api/alertas/dispositivos'],
+    [
+      'delete',
+      '/api/alertas/dispositivos/5f0c0000-0000-4000-8000-00000000000a',
+    ],
   ] as const)('401 sin token: %s %s', async (metodo, ruta) => {
     await request(server())[metodo](ruta).expect(401);
   });
